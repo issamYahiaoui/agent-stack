@@ -1,79 +1,89 @@
 {
   "schema_version": "1",
-  "run_id": "fake-1",
+  "run_id": "9fb83240ae864528944c97170bb66cc8",
   "task_id": "stack-tour",
   "harness": "baseline",
-  "model": "fake-model",
+  "model": "tour-model",
   "steps": [
     {
       "index": 0,
       "type": "tool_call",
       "name": "recall",
       "arguments": {
-        "query": "retry policy"
+        "query": "What did we decide about the retry policy?"
       },
       "result": {
         "memories": [
           {
             "id": "m-12",
-            "text": "Retries: backoff, max 3 attempts"
+            "text": "Retry policy decided 2026-10-02: exponential backoff, at most 3 attempts.",
+            "score": 2
           },
           {
             "id": "m-7",
-            "text": "Retries: none (outdated)"
+            "text": "Retry policy: no retries at all (superseded by m-12).",
+            "score": 2
+          },
+          {
+            "id": "m-3",
+            "text": "The on-call rotation changes every Monday.",
+            "score": 1
           }
         ]
       },
       "error": null,
-      "duration_ms": 4
+      "duration_ms": 49
     },
     {
       "index": 1,
       "type": "tool_call",
       "name": "retrieve",
       "arguments": {
-        "query": "retry policy",
+        "query": "What did we decide about the retry policy?",
         "k": 2
       },
       "result": {
         "chunks": [
           {
             "id": "c-1",
-            "text": "Backoff doubles, 3 attempts.",
+            "text": "Retry policy: exponential backoff starting at 200 ms, at most 3 attempts.",
             "source": "docs/retries.md",
-            "score": 0.91
+            "score": 0.25
           }
         ]
       },
       "error": null,
-      "duration_ms": 6
+      "duration_ms": 7
     },
     {
       "index": 2,
       "type": "tool_call",
       "name": "forget",
       "arguments": {
-        "memory_id": "m-7"
+        "memory_id": "m-7",
+        "reason": "superseded"
       },
       "result": {
         "forgotten": "m-7",
+        "reason": "superseded",
         "countersign": {
           "status": "approved",
           "verified": true,
-          "approver": "fake"
+          "approver": "auto (demo policy)",
+          "token_sha256": "f332d14df84b010c"
         }
       },
       "error": null,
-      "duration_ms": 3
+      "duration_ms": 5
     }
   ],
-  "final_answer": "Retries use exponential backoff capped at 3 attempts (memory m-12, docs/retries.md). The outdated note m-7 was forgotten after approval.",
+  "final_answer": "Retries use exponential backoff capped at 3 attempts (memories m-12, m-3; sources docs/retries.md). The outdated note was forgotten after approval.",
   "stop_reason": "completed",
   "usage": {
-    "input_tokens": 412,
-    "output_tokens": 38,
+    "input_tokens": 132,
+    "output_tokens": 36,
     "cached_tokens": 0,
     "cost_usd": 0.0
   },
-  "duration_ms": 20
+  "duration_ms": 101
 }

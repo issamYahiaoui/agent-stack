@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site
+.PHONY: dev up up-stubs down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -48,9 +48,11 @@ demo:           ## assets/demo.gif and its still assets/demo.png from demo/demo.
 	vhs demo/demo.tape
 	ffmpeg -loglevel error -y -sseof -0.5 -i assets/demo.gif -frames:v 1 assets/demo.png
 
-walkthrough:    ## docs/walkthrough.mp4 from demo/walkthrough (needs node, playwright, ffmpeg)
-	uv run stack --no-color tour --fake > demo/walkthrough/tour-output.txt
+walkthrough:    ## docs/walkthrough.mp4 from demo/walkthrough and docs/examples (needs playwright, ffmpeg)
 	node demo/walkthrough/render.mjs
+
+screenshots:    ## docs/screenshots from a running stack with Beacon (needs playwright)
+	node demo/screenshots.mjs
 
 site:           ## the static site for Cloudflare in site/dist
 	uv run python scripts/build_site.py

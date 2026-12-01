@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Stack: the whole series running together from one compose file">
+  <rect width="1280" height="320" fill="#0d1117"/>
+  <rect x="0" y="0" width="1280" height="6" fill="#f08a5d"/>
+  <g transform="translate(112 96) scale(2)">
+  <g fill="none" stroke="#f08a5d" stroke-width="4" stroke-linejoin="round">
+    <rect x="4" y="36" width="26" height="18" rx="3"/>
+    <rect x="34" y="36" width="26" height="18" rx="3"/>
+    <rect x="19" y="12" width="26" height="18" rx="3"/>
+  </g>
+  </g>
+  <text x="272" y="168" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="700" fill="#f0f3f6">Stack</text>
+  <text x="274" y="218" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#9aa4b2">The whole series running together from one compose file.</text>
+  <text x="274" y="262" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#f08a5d">agent-stack · part of the agent series</text>
+</svg>

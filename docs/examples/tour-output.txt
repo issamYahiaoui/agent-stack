@@ -1,0 +1,28 @@
+tour
+  PASS  tape         healthy
+                     http://tape:8080/healthz -> 200
+  PASS  shootout     healthy
+                     http://shootout:8000/healthz -> 200
+  PASS  ledger       healthy
+                     http://ledger:8000/healthz -> 200
+  PASS  gatekeeper   healthy
+                     http://gatekeeper:8000/healthz -> 200
+  PASS  beacon       healthy
+                     http://beacon:3000/api/health -> 200
+  PASS  shootout     run completed
+                     stop_reason=completed, 3 steps, 147 chars of answer
+  PASS  ledger       memory recalled over MCP
+                     1 call(s) to recall
+  PASS  gatekeeper   retriever used as a tool
+                     1 call(s) to retrieve, 1 chunk(s) cited
+  PASS  countersign  destructive call approved
+                     1 destructive call(s), all approved and verified
+  PASS  tailor       context fitted to budget
+                     132 input tokens against a budget of 2048
+  PASS  tape         replayed deterministically
+                     two runs produced the same steps, answer and usage
+  PASS  trail        trajectory written for evaluation
+                     /work/out/trajectories/stack-tour.json
+  PASS  beacon       trace visible in Beacon
+                     trace 3fe925c167fe044a3a7e668e7d1f07c3: 22 span names, GenAI spans present
+13/13 checks passed
