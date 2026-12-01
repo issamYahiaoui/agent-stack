@@ -1,0 +1,140 @@
+# The tour: one request through every component
+
+This page follows a single request from `docker compose up` to Trail's score. Everything
+shown here was produced by the stack in this repo with the contract stubs in place of the
+siblings (`make up-stubs`); the files are in [`docs/examples/`](examples/) and the
+screenshots in [`docs/screenshots/`](screenshots/). The same page is a 104-second video:
+[`docs/walkthrough.mp4`](walkthrough.mp4).
+
+## 0. Start
+
+```bash
+make up-stubs        # or `make up` with the published sibling images
+```
+
+Compose starts Beacon, Tape, Ledger, Gatekeeper and Shootout. The `stack` service (this
+repo's CLI) waits for them, sends the tour request, checks the result and exits. When it
+exits successfully, the `trail` job scores the trajectory it wrote.
+
+## 1. Smoke test
+
+`stack` polls each long-running service's health endpoint until all answer 200 or two
+minutes pass. Countersign and Tailor are libraries inside Shootout, so they have no health
+endpoint; their part is checked from the trajectory.
+
+```text
+tour
+  PASS  tape         healthy
+                     http://tape:8080/healthz -> 200
+  PASS  shootout     healthy
+  ...
+  PASS  beacon       healthy
+                     http://beacon:3000/api/health -> 200
+```
+
+## 2. The request
+
+`stack` opens a root span, `stack tour`, and sends `POST /runs` to Shootout with the W3C
+`traceparent` header, so every span the request causes lands in one trace:
+
+```json
+{"task_id": "stack-tour", "harness": "baseline", "context_budget": 2048,
+ "prompt": "What did we decide about the retry policy? Answer from memory and the docs, and forget the outdated note about it."}
+```
+
+## 3. Ledger: memory over MCP
+
+Shootout's first tool call is `recall`, sent to Ledger over MCP (streamable HTTP). The run
+id travels in the MCP request `_meta`, so each run sees its own copy of the memory and a
+replayed run starts from the same state.
+
+```json
+{"name": "recall", "arguments": {"query": "What did we decide about the retry policy?"},
+ "result": {"memories": [{"id": "m-12", "text": "Retry policy decided 2026-10-02: exponential backoff, at most 3 attempts.", "score": 2},
+                         {"id": "m-7",  "text": "Retry policy: no retries at all (superseded by m-12).", "score": 2}, "..."]}}
+```
+
+## 4. Gatekeeper: the retriever as a tool
+
+```json
+{"name": "retrieve", "arguments": {"query": "What did we decide about the retry policy?", "k": 2},
+ "result": {"chunks": [{"id": "c-1", "source": "docs/retries.md", "score": 0.25,
+                        "text": "Retry policy: exponential backoff starting at 200 ms, at most 3 attempts."}]}}
+```
+
+## 5. Countersign: the destructive call
+
+The agent wants to forget m-7. `forget` is destructive, so Countersign previews it, signs the
+exact arguments, gets an approval (the demo policy approves automatically; in production a
+person does), and checks the signature again before Ledger runs the call. Changing the
+arguments between preview and execution fails the call.
+
+```json
+{"name": "forget", "arguments": {"memory_id": "m-7", "reason": "superseded"},
+ "result": {"forgotten": "m-7", "reason": "superseded",
+            "countersign": {"status": "approved", "verified": true, "approver": "auto (demo policy)", "token_sha256": "..."}}}
+```
+
+## 6. Tailor and Tape: the LLM call
+
+Tailor fits the memories and chunks into the 2048-token budget, removing whole records when
+it must and saying how many it removed. Shootout then calls the model through its base URL
+(contract C4), which points at Tape. Tape answers from the cassette in
+[`cassettes/tour.json`](../cassettes/tour.json), so the run spends no tokens and two runs
+give byte-identical answers. An unknown request gets a 404 instead of a live call.
+
+```json
+{"model": "tour-model", "usage": {"input_tokens": 132, "output_tokens": 36},
+ "final_answer": "Retries use exponential backoff capped at 3 attempts (memories m-12, m-3; sources docs/retries.md). The outdated note was forgotten after approval."}
+```
+
+## 7. The checks
+
+Shootout returns the run as a C1 trajectory ([full file](examples/stack-tour.json)).
+`stack` validates it against the contract and checks each component's part, then sends the
+same request again and compares the two runs:
+
+```text
+  PASS  shootout     run completed
+  PASS  ledger       memory recalled over MCP
+  PASS  gatekeeper   retriever used as a tool
+  PASS  countersign  destructive call approved
+  PASS  tailor       context fitted to budget
+  PASS  tape         replayed deterministically
+  PASS  trail        trajectory written for evaluation
+  PASS  beacon       trace visible in Beacon
+13/13 checks passed
+```
+
+The [full output](examples/tour-output.txt) has the detail line under each check.
+
+## 8. Beacon: the trace
+
+The last check reads the trace back from Tempo inside Beacon and looks for the GenAI span
+names: `invoke_agent baseline`, `execute_tool recall`, `execute_tool retrieve` and
+`chat tour-model`. The MCP spans come from the MCP SDK itself and the HTTP server spans from
+FastAPI; only the GenAI spans are written by hand, in the stubs.
+
+![The tour request as one trace: stack, shootout, ledger, gatekeeper and tape](screenshots/trace.png)
+
+The provisioned dashboard ([`ops/grafana/agent-stack.json`](../ops/grafana/agent-stack.json))
+lists runs, tool calls and LLM calls by those names, with token counts from the
+`gen_ai.usage.*` attributes:
+
+![Agent Stack dashboard in Grafana](screenshots/dashboard.png)
+
+## 9. Trail: the score
+
+`trail` reads the trajectories from a shared volume and asserts what the agent did:
+
+```text
+  PASS  stack-tour.json  completed
+  PASS  stack-tour.json  no tool errors
+  PASS  stack-tour.json  recalled before answering
+  PASS  stack-tour.json  answer cites a retrieved source
+  PASS  stack-tour.json  destructive calls approved
+  PASS  stack-tour.json  at most 6 steps
+trail: 1/1 trajectories passed, score 1.00
+```
+
+`docker compose up` exits with Trail's exit code, so the whole tour is one pass or fail.

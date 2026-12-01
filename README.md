@@ -1,9 +1,140 @@
+<p align="center">
+  <img src="assets/banner-light.svg#gh-light-mode-only" alt="Stack: the whole series running together from one compose file" width="100%">
+  <img src="assets/banner-dark.svg#gh-dark-mode-only" alt="Stack: the whole series running together from one compose file" width="100%">
+</p>
+
 # 🧱 Stack
 
-The whole series running together from one compose file.
+The whole agent series running together from one compose file, with one request followed through every component and checked.
 
-> [!NOTE]
-> Under construction. See `SPEC.md` for what is being built and `ROADMAP.md` for progress.
+[![CI](https://github.com/issamYahiaoui/agent-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/issamYahiaoui/agent-stack/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+<img src="assets/demo.gif" alt="stack tour: health checks for Tape, Shootout, Ledger and Gatekeeper, then checks that memory was recalled over MCP, the retriever was used, the destructive call was approved, the context fit the budget and the run replayed identically. 11 of 11 checks pass." width="100%">
+
+Still image: [`assets/demo.png`](assets/demo.png). Walkthrough video (104 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4).
+Live site: deployed by CI to Cloudflare Workers after each release, at `https://agent-stack.<account>.workers.dev` (the exact URL appears in the release job once the Cloudflare secrets are set).
+
+## Quickstart
+
+```bash
+git clone https://github.com/issamYahiaoui/agent-stack && cd agent-stack
+make up-stubs   # every sibling replaced by its contract stub; exits with Trail's result
+open http://localhost:3000/d/agent-stack   # Grafana: admin / admin
+```
+
+`make up` runs the same stack with the published sibling images instead.
+
+> [!WARNING]
+> The sibling images are private and were not pulled while building this repo. Their ports, environment variables and endpoints are assumptions listed in [`docs/contracts.md`](docs/contracts.md); every one is marked PLACEHOLDER. CI runs the stack with the contract stubs.
+
+## Headline number
+
+The time one request takes through the composed stack: Shootout calls Ledger over MCP, Gatekeeper over HTTP, Countersign before the destructive call, Tailor before the model, and the model through Tape. It is the "One request through the stub stack" row below, measured against the stubs, so it is the cost of the wiring (HTTP, MCP sessions, trace propagation), not of the siblings' own work. Reproduce it with `make bench`.
+
+## By the numbers
+
+<!-- NUMBERS:START -->
+| Metric | Value | How it was measured |
+|---|---|---|
+| Source lines (CLI, stubs, scripts) | 1683 Python, 16 Dockerfile, 12 Shell | `scc src stubs scripts`, code lines only |
+| Test lines | 402 Python | `scc tests` |
+| Tests | 47 tests, 95.7% line coverage of `agent_stack`, 4.4 s | `pytest --cov`, wall time includes the subprocess end-to-end test |
+| Runtime dependencies | 5 | `[project].dependencies` in pyproject.toml |
+| Docker images | `agent-stack:local` 214.1 MB, `agent-stack-stubs:local` 257.1 MB | `docker image inspect`, uncompressed |
+| Tour check overhead | p50 0.563 ms, p95 0.753 ms | fake Shootout with a fixed 10 ms delay subtracted, 50 runs after 5 warm-up |
+| One request through the stub stack | p50 84.281 ms, p95 112.797 ms | `POST /runs`: MCP recall, retrieve, countersigned forget, replayed chat; 50 runs after 5 warm-up |
+
+Stats at commit `e81f874`; benchmark at commit `52bd0d7` on Intel(R) Xeon(R) Processor @ 2.30GHz x4, Linux, Python 3.12.3, 2026-12-01. Raw results: [`bench/results/`](bench/results/). Regenerate with `make bench stats`.
+<!-- NUMBERS:END -->
+
+## Components
+
+<!-- COMPONENTS:START -->
+| Component | Repo | In the stack as | What it does here |
+|---|---|---|---|
+| 📼 Tape | [`llm-replay-proxy`](https://github.com/issamYahiaoui/llm-replay-proxy) | service in compose (`tape`) | Every LLM call goes through it; tests replay a recorded cassette. |
+| 🧰 Once | [`tool-once`](https://github.com/issamYahiaoui/tool-once) | library inside a service | Defines the memory tools inside Ledger. |
+| 🤺 Shootout | [`agent-harness-shootout`](https://github.com/issamYahiaoui/agent-harness-shootout) | service in compose (`shootout`) | Runs the agent and returns a C1 trajectory. |
+| 👣 Trail | [`agent-trajectory-evals`](https://github.com/issamYahiaoui/agent-trajectory-evals) | one-shot job in compose (`trail`) | Scores the trajectories the run wrote. |
+| 📒 Ledger | [`agent-memory-ledger`](https://github.com/issamYahiaoui/agent-memory-ledger) | service in compose (`ledger`) | Memory over MCP: recall before answering, forget on request. |
+| 🎧 Callsift | [`callsift`](https://github.com/issamYahiaoui/callsift) | not on the request path | Batch call classification; no agent request passes through it. |
+| 🚧 Gatekeeper | [`rag-pr-gate`](https://github.com/issamYahiaoui/rag-pr-gate) | service in compose (`gatekeeper`) | The retriever the agent calls as a tool. |
+| ✍️ Countersign | [`agent-tool-confirm`](https://github.com/issamYahiaoui/agent-tool-confirm) | library inside a service | Inside Shootout: destructive tool calls need a signed approval. |
+| ⏱️ Stopwatch | [`voice-latency-bench`](https://github.com/issamYahiaoui/voice-latency-bench) | not on the request path | Voice benchmark; the stack has no voice path yet. |
+| 📞 Caller | [`voice-agent-evals`](https://github.com/issamYahiaoui/voice-agent-evals) | not on the request path | Voice regression tests; the stack has no voice path yet. |
+| 🔦 Beacon | [`agent-observability-grafana`](https://github.com/issamYahiaoui/agent-observability-grafana) | service in compose (`beacon`) | Collector and dashboards; every component sends OTLP here. |
+| ✂️ Tailor | [`llm-context-fit`](https://github.com/issamYahiaoui/llm-context-fit) | library inside a service | Inside Shootout: fits the prompt into the token budget. |
+| 🧹 Thrift | [`prompt-cache-lint`](https://github.com/issamYahiaoui/prompt-cache-lint) | not on the request path | Offline CI lint over Tape cassettes, not a runtime component. |
+| ⚖️ Verdict | [`llm-decide`](https://github.com/issamYahiaoui/llm-decide) | not on the request path | Used by Trail as a judge when real providers are configured. |
+| 🚪 Open Door | [`ai-crawl-readiness`](https://github.com/issamYahiaoui/ai-crawl-readiness) | not on the request path | Website crawler audit; unrelated to the agent request path. |
+<!-- COMPONENTS:END -->
+
+Generated by `stack components --markdown`; a test fails if this table and the code disagree.
+
+## How it works
+
+```mermaid
+flowchart LR
+  STACK[stack CLI] -- "POST /runs + traceparent" --> SHOOT[Shootout<br/>Countersign + Tailor inside]
+  SHOOT -- "MCP: recall, forget" --> LEDGER[Ledger] --> PG[(Postgres)]
+  SHOOT -- "POST /retrieve" --> GATE[Gatekeeper] --> QD[(Qdrant)]
+  SHOOT -- "chat completions (C4)" --> TAPE[Tape<br/>cassette replay]
+  SHOOT -- "C1 trajectory" --> STACK
+  STACK -- "trajectory file" --> TRAIL[Trail]
+  SHOOT & LEDGER & GATE & TAPE & STACK -. "OTLP (C5)" .-> BEACON[Beacon<br/>Tempo + Grafana]
+  STACK -- "GET /api/v2/traces/id" --> BEACON
+```
+
+1. `docker compose up` starts every service. The `stack` service waits until each health endpoint answers.
+2. `stack` opens a root span and sends the tour request to Shootout, twice.
+3. It validates both responses against contract C1 and checks each component's part: memory recalled over MCP, a retrieved chunk cited, every destructive call approved and verified, the prompt within budget, the two runs identical.
+4. It reads the trace back from Beacon's Tempo and checks for the GenAI spans.
+5. It writes the trajectory to a shared volume; the `trail` job scores it, and compose exits with Trail's exit code.
+
+The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](docs/tour.md).
+
+## Design decisions and tradeoffs
+
+- **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs-for-private-siblings.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
+- **One trace per tour, checked** ([ADR 2](docs/adr/0002-one-trace-per-tour.md)). Broken telemetry fails the tour. GenAI conventions pinned to semantic-conventions-genai v0.1.0.
+- **Beacon always on** ([ADR 3](docs/adr/0003-beacon-always-on.md)). It departs from the `obs` profile rule because observability is this repo's subject.
+- **Deterministic replays** ([ADR 4](docs/adr/0004-deterministic-replays.md)). Tape refuses unrecorded requests, and Ledger scopes memory per run through MCP `_meta`, so the same request twice gives the same trajectory.
+- **Generated numbers** ([ADR 5](docs/adr/0005-generated-numbers.md)). The table renders from committed JSON; CI fails when they disagree.
+- **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
+
+## Comparison
+
+| | What it is | Where this repo differs |
+|---|---|---|
+| [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) | A many-service shop instrumented end to end, to show OpenTelemetry. | Agent-specific: MCP, tool approval, replayed LLM calls, GenAI span names, and a pass or fail check of one request instead of a load generator. Much smaller. |
+| [grafana/docker-otel-lgtm](https://github.com/grafana/docker-otel-lgtm) | Collector, Tempo, Loki, Prometheus and Grafana in one image. | Used here as Beacon's base. This repo adds the services that produce the telemetry and the check that reads it back. |
+| [Langfuse self-hosting](https://github.com/langfuse/langfuse) | An LLM observability platform with its own compose file. | Langfuse is the observability product; this repo is a reference wiring of small single-purpose pieces on plain OpenTelemetry. |
+
+## When not to use this
+
+- As a production deployment. It is a reference wiring: one replica per service, auto-approved destructive calls (`COUNTERSIGN_APPROVER=auto`), default Grafana credentials, a demo HMAC secret.
+- To measure the siblings. The benchmark measures the wiring around stubs; each sibling measures itself in its own repo.
+- If you only need one piece. Every sibling works alone; this repo adds nothing to a single component.
+- On a machine with under about 3 GB of free memory: Grafana LGTM alone wants about 1 GB.
+
+## Roadmap
+
+Done: [`ROADMAP.md`](ROADMAP.md). Next, one item at a time: [`BACKLOG.md`](BACKLOG.md). Releases: [`CHANGELOG.md`](CHANGELOG.md).
+
+## Development
+
+```bash
+uv sync                 # Python 3.12, dev tools included
+make lint typecheck test
+make dev                # the stubs as local processes; then `make tour` in another shell
+make bench stats        # regenerate the numbers above
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
 
 <!-- SERIES:START -->
 ## Part of a series
