@@ -1,0 +1,116 @@
+name: Release
+
+# Runs only after CI has passed on main (STANDARDS.md 4.14).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: corepack enable && pnpm install --frozen-lockfile && uv sync --locked
+      - name: Tools for the demo and the walkthrough (vhs, ttyd, ffmpeg, chromium)
+        uses: charmbracelet/vhs-action@v2
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start versions at 0.x (semantic-release starts at 1.0.0 without a tag)
+        run: |
+          if [ -z "$(git tag --list 'v*')" ]; then
+            git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD | tail -n 1)"
+            git push origin v0.0.0
+          fi
+      - name: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: pnpm exec semantic-release
+      - id: version
+        name: Version released by this run, if any
+        run: echo "version=$(git tag --points-at HEAD --list 'v*' | sed 's/^v//' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - name: Skip without Cloudflare secrets
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set; v$VERSION was not deployed."
+      - uses: actions/checkout@v7
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        with:
+          ref: v${{ env.VERSION }}
+      - uses: astral-sh/setup-uv@v7
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        with:
+          python-version: "3.12"
+      - name: Build the site
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: uv sync --locked && make site
+      - name: Deploy to Cloudflare Workers (static assets)
+        id: deploy
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.150.0"
+          command: deploy
+      - name: Smoke test the live site
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: scripts/smoke_site.sh "${{ steps.deploy.outputs.deployment-url }}"
+      - name: Report a failed deploy on the release
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          id="$(gh api "repos/${{ github.repository }}/releases/tags/v$VERSION" --jq .id)"
+          body="$(gh api "repos/${{ github.repository }}/releases/$id" --jq .body)"
+          gh api -X PATCH "repos/${{ github.repository }}/releases/$id" \
+            -f body="$body"$'\n\n'"> [!CAUTION]"$'\n'"> Deploy or smoke test failed: $RUN_URL"
+
+  publish:
+    # Registry publishing is configured but disabled until the repo is public (STANDARDS.md 4.14).
+    needs: release
+    if: false
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release.outputs.version }}
+      - uses: astral-sh/setup-uv@v7
+      - run: uv build && uv publish
