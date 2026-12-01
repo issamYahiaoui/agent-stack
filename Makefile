@@ -2,7 +2,7 @@
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
-dev:            ## run every stub as a local process (no Docker); then `make tour-local`
+dev:            ## run every stub as a local process (no Docker); then `make tour`
 	scripts/run_stubs.sh
 
 up:             ## the real stack: published sibling images (placeholders, see docs/contracts.md)
@@ -44,8 +44,9 @@ stats:          ## size, tests, deps, image size: bench/results/stats.json, then
 stats-check:    ## fails if the README table does not match the committed results
 	uv run python scripts/stats.py check
 
-demo:           ## assets/demo.gif from demo/demo.tape (needs vhs)
+demo:           ## assets/demo.gif and its still assets/demo.png from demo/demo.tape (needs vhs, ffmpeg)
 	vhs demo/demo.tape
+	ffmpeg -loglevel error -y -sseof -0.5 -i assets/demo.gif -frames:v 1 assets/demo.png
 
 walkthrough:    ## docs/walkthrough.mp4 from demo/walkthrough (needs node, playwright, ffmpeg)
 	uv run stack --no-color tour --fake > demo/walkthrough/tour-output.txt

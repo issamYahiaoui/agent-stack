@@ -64,10 +64,11 @@ def _tour(settings: StackSettings, fake: bool, no_traces: bool) -> Report:
             sink=sink,
         )
         return Report("tour (fakes)", smoke.checks + result.report.checks)
+    services = [c for c in probed() if not (no_traces and c.key == "beacon")]
     with httpx.Client() as client:
         smoke = run_smoke(
             HttpHealthProbe(settings.base_urls(), client),
-            probed(),
+            services,
             SystemClock(),
             settings.wait_seconds,
         )
@@ -97,7 +98,7 @@ def _parser() -> argparse.ArgumentParser:
     smoke.add_argument("--fake", action="store_true", help="use in-process fakes")
     tour = commands.add_parser("tour", help="follow one request through every component")
     tour.add_argument("--fake", action="store_true", help="use in-process fakes")
-    tour.add_argument("--no-traces", action="store_true", help="skip the Beacon trace check")
+    tour.add_argument("--no-traces", action="store_true", help="run without Beacon")
     return parser
 
 

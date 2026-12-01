@@ -1,0 +1,21 @@
+{
+  "commit": "e81f874",
+  "loc_source": {
+    "Python": 1683,
+    "Dockerfile": 16,
+    "Shell": 12
+  },
+  "loc_tests": {
+    "Python": 402
+  },
+  "tests": {
+    "count": 47,
+    "line_coverage_percent": 95.7,
+    "wall_seconds": 4.4
+  },
+  "runtime_dependencies": 5,
+  "images_mb": {
+    "agent-stack:local": 214.1,
+    "agent-stack-stubs:local": 257.1
+  }
+}
