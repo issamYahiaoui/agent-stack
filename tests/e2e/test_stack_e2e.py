@@ -1,9 +1,5 @@
 """Start every stub as a process, wire them like compose does, and run the tour."""
 
-import os
-import socket
-import subprocess
-import sys
 import time
 from collections.abc import Generator
 from pathlib import Path
@@ -20,40 +16,15 @@ from agent_stack.application.tour import run_tour
 from agent_stack.domain.components import probed
 from agent_stack.domain.tour import TourTask
 from stack_stubs import trail
+from stack_stubs.local import stub_stack
 
-ROOT = Path(__file__).parents[2]
 pytestmark = pytest.mark.e2e
-
-
-def _port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
 
 
 @pytest.fixture(scope="module")
 def stack() -> Generator[dict[str, str]]:
-    ports = {role: _port() for role in ("tape", "ledger", "gatekeeper", "shootout")}
-    urls = {role: f"http://127.0.0.1:{port}" for role, port in ports.items()}
-    env = {
-        **os.environ,
-        "PYTHONPATH": str(ROOT / "stubs"),
-        "TAPE_CASSETTE": str(ROOT / "cassettes" / "tour.json"),
-        "LEDGER_MCP_URL": f"{urls['ledger']}/mcp",
-        "GATEKEEPER_URL": urls["gatekeeper"],
-        "LLM_BASE_URL": f"{urls['tape']}/v1",
-    }
-    env.pop("OTEL_EXPORTER_OTLP_ENDPOINT", None)
-    procs = [
-        subprocess.Popen([sys.executable, "-m", "stack_stubs", role, "--port", str(port)], env=env)
-        for role, port in ports.items()
-    ]
-    try:
+    with stub_stack() as urls:
         yield urls
-    finally:
-        for proc in procs:
-            proc.terminate()
-            proc.wait(timeout=10)
 
 
 def test_tour_through_every_stub_passes_and_trail_scores_it(

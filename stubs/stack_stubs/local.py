@@ -1,4 +1,4 @@
-"""Start the stubs as local processes on free ports (shared by the benchmark)."""
+"""Start the stubs as local processes on free ports (used by the e2e test and the benchmark)."""
 
 import os
 import socket
@@ -8,7 +8,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-ROOT = Path(__file__).parents[1]
+ROOT = Path(__file__).parents[2]
 ROLES = ("tape", "ledger", "gatekeeper", "shootout")
 
 

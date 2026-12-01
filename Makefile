@@ -35,7 +35,7 @@ format:
 	uv run ruff check --fix .
 
 bench:          ## performance rows: bench/results/bench.json
-	uv run python scripts/bench.py
+	PYTHONPATH=stubs uv run python scripts/bench.py
 
 stats:          ## size, tests, deps, image size: bench/results/stats.json, then the README table
 	uv run python scripts/stats.py measure

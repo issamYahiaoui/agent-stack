@@ -9,15 +9,12 @@ import os
 import platform
 import statistics
 import subprocess
-import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 
-sys.path.insert(0, str(Path(__file__).parent))
-from _stack_procs import ROOT, stub_stack
 from agent_stack.adapters.clock import SystemClock
 from agent_stack.adapters.fakes import (
     FakeAgentRunner,
@@ -31,6 +28,7 @@ from agent_stack.application.smoke import run_smoke
 from agent_stack.application.tour import run_tour
 from agent_stack.domain.components import probed
 from agent_stack.domain.tour import TourTask
+from stack_stubs.local import ROOT, stub_stack
 
 WARMUP, RUNS = 5, 50
 FAKE_DELAY_S = 0.010
@@ -54,7 +52,7 @@ def _ms(samples: list[float]) -> dict[str, float]:
 
 def overhead() -> list[float]:
     """Tour checks with a fake Shootout that takes exactly FAKE_DELAY_S per run (two runs)."""
-    task, samples = TourTask(), []
+    task, samples = TourTask(), list[float]()
     for i in range(WARMUP + RUNS):
         start = time.perf_counter()
         run_tour(
@@ -73,7 +71,7 @@ def overhead() -> list[float]:
 
 def through_stubs() -> list[float]:
     """One tour request (POST /runs) through Shootout, Ledger (MCP), Gatekeeper and Tape."""
-    task, samples = TourTask(), []
+    task, samples = TourTask(), list[float]()
     with stub_stack() as urls, httpx.Client() as client:
         services = [c for c in probed() if c.key != "beacon"]
         if not run_smoke(HttpHealthProbe(urls, client), services, SystemClock(), 30, 0.2).passed:
