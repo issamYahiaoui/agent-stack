@@ -9,3 +9,4 @@ node_modules/
 site/dist/
 .wrangler/
 .env
+.ca-local.crt
