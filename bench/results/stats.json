@@ -1,0 +1,21 @@
+{
+  "commit": "00cdf9b",
+  "loc_source": {
+    "Python": 1804,
+    "Shell": 36,
+    "Dockerfile": 16
+  },
+  "loc_tests": {
+    "Python": 380
+  },
+  "tests": {
+    "count": 48,
+    "line_coverage_percent": 95.6,
+    "wall_seconds": 4.9
+  },
+  "runtime_dependencies": 5,
+  "images_mb": {
+    "agent-stack:local": 214.1,
+    "agent-stack-stubs:local": 257.1
+  }
+}

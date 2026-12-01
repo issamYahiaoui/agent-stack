@@ -1,0 +1,117 @@
+# The whole series running together. `docker compose up` brings up every service, runs the
+# tour once (service `stack`) and scores the trajectory with Trail (service `trail`).
+#
+# PLACEHOLDER: the sibling images below are referenced by name and have not been pulled or
+# verified from this repo (they are private). Their ports, environment variables and commands
+# follow docs/contracts.md. Override any image with the matching *_IMAGE variable, or run
+# `make up-stubs` to swap every sibling for the contract stubs in compose.stubs.yml.
+name: agent-stack
+
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://beacon:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+
+services:
+  beacon:
+    # Beacon: collector rules normalising each SDK to the GenAI conventions, plus dashboards.
+    image: ${BEACON_IMAGE:-ghcr.io/issamyahiaoui/agent-observability-grafana:latest}
+    ports: ["3000:3000", "4318:4318", "3200:3200"]
+    volumes:
+      - ./ops/grafana/agent-stack.json:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-stack/agent-stack.json:ro
+      - ./ops/grafana/provisioning.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-stack.yaml:ro
+
+  tape:
+    image: ${TAPE_IMAGE:-ghcr.io/issamyahiaoui/llm-replay-proxy:latest}
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: tape
+      TAPE_MODE: replay
+      TAPE_CASSETTE: /cassettes/tour.json
+    volumes: ["./cassettes:/cassettes:ro"]
+    ports: ["8080:8080"]
+
+  ledger-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: ledger
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger"]
+      interval: 2s
+      retries: 30
+
+  ledger:
+    image: ${LEDGER_IMAGE:-ghcr.io/issamyahiaoui/agent-memory-ledger:latest}
+    depends_on:
+      ledger-db: { condition: service_healthy }
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: ledger
+      DATABASE_URL: postgresql://ledger:ledger@ledger-db:5432/ledger
+      LLM_BASE_URL: http://tape:8080/v1
+      LLM_API_KEY: replay
+    ports: ["8001:8000"]
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+
+  gatekeeper:
+    image: ${GATEKEEPER_IMAGE:-ghcr.io/issamyahiaoui/rag-pr-gate:latest}
+    depends_on: [qdrant]
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: gatekeeper
+      QDRANT_URL: http://qdrant:6333
+      LLM_BASE_URL: http://tape:8080/v1
+      LLM_API_KEY: replay
+    ports: ["8002:8000"]
+
+  shootout:
+    # Countersign and Tailor run inside Shootout as libraries; these flags turn them on.
+    image: ${SHOOTOUT_IMAGE:-ghcr.io/issamyahiaoui/agent-harness-shootout:latest}
+    depends_on: [tape, ledger, gatekeeper]
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: shootout
+      LLM_BASE_URL: http://tape:8080/v1
+      LLM_API_KEY: replay
+      LLM_MODEL: tour-model
+      LEDGER_MCP_URL: http://ledger:8000/mcp
+      GATEKEEPER_URL: http://gatekeeper:8000
+      COUNTERSIGN_ENABLED: "true"
+      COUNTERSIGN_APPROVER: auto
+      COUNTERSIGN_SECRET: ${COUNTERSIGN_SECRET:-local-demo-secret}
+      CONTEXT_FIT_ENABLED: "true"
+    ports: ["8000:8000"]
+
+  stack:
+    # This repo: waits for every service, sends the tour request and checks each component.
+    build: .
+    image: agent-stack:local
+    depends_on: [beacon, shootout]
+    environment:
+      <<: *otel
+      STACK_TAPE_URL: http://tape:8080
+      STACK_LEDGER_URL: http://ledger:8000
+      STACK_GATEKEEPER_URL: http://gatekeeper:8000
+      STACK_SHOOTOUT_URL: http://shootout:8000
+      STACK_BEACON_URL: http://beacon:3000
+      STACK_TEMPO_URL: http://beacon:3200
+      STACK_TRAJECTORIES_DIR: /work/out/trajectories
+      STACK_WAIT_SECONDS: "120"
+    volumes: ["trajectories:/work/out/trajectories"]
+    command: ["tour"]
+
+  trail:
+    image: ${TRAIL_IMAGE:-ghcr.io/issamyahiaoui/agent-trajectory-evals:latest}
+    depends_on:
+      stack: { condition: service_completed_successfully }
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: trail
+    volumes: ["trajectories:/trajectories"]
+    command: ["run", "/trajectories"]
+
+volumes:
+  trajectories:

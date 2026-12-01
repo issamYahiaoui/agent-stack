@@ -1,0 +1,7 @@
+  PASS  stack-tour.json  completed
+  PASS  stack-tour.json  no tool errors
+  PASS  stack-tour.json  recalled before answering
+  PASS  stack-tour.json  answer cites a retrieved source
+  PASS  stack-tour.json  destructive calls approved
+  PASS  stack-tour.json  at most 6 steps
+trail: 1/1 trajectories passed, score 1.00

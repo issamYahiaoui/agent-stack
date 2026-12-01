@@ -1,0 +1,39 @@
+# Swaps every sibling image for the contract stubs in stubs/ and Beacon for the plain
+# grafana/otel-lgtm image it builds on, so the stack runs from a clean clone and in CI.
+#   docker compose -f docker-compose.yml -f compose.stubs.yml up
+x-stub: &stub
+  image: agent-stack-stubs:local
+  build: { context: ., dockerfile: stubs/Dockerfile }
+  pull_policy: build
+
+services:
+  beacon:
+    image: grafana/otel-lgtm:0.40.0
+
+  tape:
+    <<: *stub
+    command: ["tape", "--port", "8080"]
+
+  ledger-db:
+    profiles: ["siblings"]
+
+  ledger:
+    <<: *stub
+    depends_on: !reset []
+    command: ["ledger", "--port", "8000"]
+
+  qdrant:
+    profiles: ["siblings"]
+
+  gatekeeper:
+    <<: *stub
+    depends_on: !reset []
+    command: ["gatekeeper", "--port", "8000"]
+
+  shootout:
+    <<: *stub
+    command: ["shootout", "--port", "8000"]
+
+  trail:
+    <<: *stub
+    command: ["trail", "/trajectories"]

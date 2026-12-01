@@ -1,0 +1,9 @@
+.venv
+.git
+out
+node_modules
+site
+assets
+docs
+demo
+**/__pycache__

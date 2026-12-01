@@ -1,0 +1,58 @@
+.PHONY: dev up up-stubs down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site screenshots
+
+STUBS := -f docker-compose.yml -f compose.stubs.yml
+
+dev:            ## run every stub as a local process (no Docker); then `make tour`
+	scripts/run_stubs.sh
+
+up:             ## the real stack: published sibling images (placeholders, see docs/contracts.md)
+	docker compose up --abort-on-container-exit --exit-code-from trail
+
+up-stubs:       ## the same stack with the contract stubs in place of the siblings
+	docker compose $(STUBS) up --build --abort-on-container-exit --exit-code-from trail
+
+down:
+	docker compose $(STUBS) down -v
+
+smoke:          ## health of every service in a running stack
+	uv run stack smoke
+
+tour:           ## the tour request against a running stack
+	uv run stack tour
+
+test:
+	uv run pytest --cov --cov-report=term --cov-report=xml
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+typecheck:
+	uv run pyright
+
+format:
+	uv run ruff format .
+	uv run ruff check --fix .
+
+bench:          ## performance rows: bench/results/bench.json
+	PYTHONPATH=stubs uv run python scripts/bench.py
+
+stats:          ## size, tests, deps, image size: bench/results/stats.json, then the README table
+	uv run python scripts/stats.py measure
+	uv run python scripts/stats.py render
+
+stats-check:    ## fails if the README table does not match the committed results
+	uv run python scripts/stats.py check
+
+demo:           ## assets/demo.gif and its still assets/demo.png from demo/demo.tape (needs vhs, ffmpeg)
+	vhs demo/demo.tape
+	ffmpeg -loglevel error -y -sseof -0.5 -i assets/demo.gif -frames:v 1 assets/demo.png
+
+walkthrough:    ## docs/walkthrough.mp4 from demo/walkthrough and docs/examples (needs playwright, ffmpeg)
+	node demo/walkthrough/render.mjs
+
+screenshots:    ## docs/screenshots from a running stack with Beacon (needs playwright)
+	node demo/screenshots.mjs
+
+site:           ## the static site for Cloudflare in site/dist
+	uv run python scripts/build_site.py

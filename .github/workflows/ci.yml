@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: Conventional commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: >
+          pnpm exec commitlint --verbose
+          --from ${{ github.event.pull_request.base.sha }}
+          --to ${{ github.event.pull_request.head.sha }}
+
+  check:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: make lint typecheck test
+      - name: README numbers match the committed results
+        run: make stats-check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.xml
+
+  compose:
+    name: Compose, smoke test and tour (contract stubs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The real compose file is valid
+        run: docker compose config --quiet
+      - name: docker compose up with the stubs; exits with Trail's result
+        run: make up-stubs
+      - name: Logs
+        if: failure()
+        run: docker compose -f docker-compose.yml -f compose.stubs.yml logs --no-color
+      - if: always()
+        run: make down
+
+  numbers:
+    name: Regenerate the numbers (artifact)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: go install github.com/boyter/scc/v3@v3.5.0
+      - run: uv sync --locked
+      - run: docker compose -f docker-compose.yml -f compose.stubs.yml build stack shootout
+      - run: make bench stats
+      - uses: actions/upload-artifact@v7
+        with:
+          name: numbers
+          path: |
+            bench/results/
+            README.md
+
+  site:
+    name: Build the Cloudflare site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked && make site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site/dist

@@ -1,0 +1,43 @@
+"""Start the stubs as local processes on free ports (used by the e2e test and the benchmark)."""
+
+import os
+import socket
+import subprocess
+import sys
+from collections.abc import Generator
+from contextlib import contextmanager
+from pathlib import Path
+
+ROOT = Path(__file__).parents[2]
+ROLES = ("tape", "ledger", "gatekeeper", "shootout")
+
+
+def _port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+@contextmanager
+def stub_stack() -> Generator[dict[str, str]]:
+    ports = {role: _port() for role in ROLES}
+    urls = {role: f"http://127.0.0.1:{port}" for role, port in ports.items()}
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(ROOT / "stubs"),
+        "TAPE_CASSETTE": str(ROOT / "cassettes" / "tour.json"),
+        "LEDGER_MCP_URL": f"{urls['ledger']}/mcp",
+        "GATEKEEPER_URL": urls["gatekeeper"],
+        "LLM_BASE_URL": f"{urls['tape']}/v1",
+    }
+    env.pop("OTEL_EXPORTER_OTLP_ENDPOINT", None)
+    procs = [
+        subprocess.Popen([sys.executable, "-m", "stack_stubs", role, "--port", str(port)], env=env)
+        for role, port in ports.items()
+    ]
+    try:
+        yield urls
+    finally:
+        for proc in procs:
+            proc.terminate()
+            proc.wait(timeout=10)

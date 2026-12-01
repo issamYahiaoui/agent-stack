@@ -1,0 +1,106 @@
+"""`stack`: smoke-test the composed stack and follow one request through it."""
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+import httpx
+
+from agent_stack.adapters.clock import SystemClock
+from agent_stack.adapters.fakes import (
+    FakeAgentRunner,
+    FakeClock,
+    FakeProbe,
+    FakeTraceStore,
+    FakeTracing,
+)
+from agent_stack.adapters.files import FileTrajectorySink
+from agent_stack.adapters.http import HttpAgentRunner, HttpHealthProbe, TempoTraceStore
+from agent_stack.adapters.tracing import OtelTracing
+from agent_stack.application.smoke import run_smoke
+from agent_stack.application.tour import run_tour
+from agent_stack.cli.render import components_markdown, components_text, report_text
+from agent_stack.config import StackSettings
+from agent_stack.domain.checks import Report
+from agent_stack.domain.components import probed
+from agent_stack.domain.tour import TourTask
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    color = sys.stdout.isatty() and not args.no_color
+    if args.command == "components":
+        print(components_markdown() if args.markdown else components_text())
+        return 0
+    settings = StackSettings()
+    if args.command == "smoke":
+        report = _smoke(settings, args.fake)
+    else:
+        report = _tour(settings, args.fake, args.no_traces)
+    print(report_text(report, color))
+    return 0 if report.passed else 1
+
+
+def _smoke(settings: StackSettings, fake: bool) -> Report:
+    if fake:
+        return run_smoke(FakeProbe(), probed(), FakeClock())
+    with httpx.Client() as client:
+        probe = HttpHealthProbe(settings.base_urls(), client)
+        return run_smoke(probe, probed(), SystemClock(), settings.wait_seconds)
+
+
+def _tour(settings: StackSettings, fake: bool, no_traces: bool) -> Report:
+    task = TourTask(context_budget=settings.context_budget)
+    sink = FileTrajectorySink(Path(settings.trajectories_dir))
+    if fake:
+        smoke = run_smoke(FakeProbe(), probed(), FakeClock())
+        result = run_tour(
+            FakeAgentRunner(),
+            task,
+            tracing=FakeTracing(),
+            clock=FakeClock(),
+            traces=None if no_traces else FakeTraceStore(task),
+            sink=sink,
+        )
+        return Report("tour (fakes)", smoke.checks + result.report.checks)
+    services = [c for c in probed() if not (no_traces and c.key == "beacon")]
+    with httpx.Client() as client:
+        smoke = run_smoke(
+            HttpHealthProbe(settings.base_urls(), client),
+            services,
+            SystemClock(),
+            settings.wait_seconds,
+        )
+        if not smoke.passed:
+            return Report("tour", smoke.checks)
+        traces = None
+        if settings.tempo_url and not no_traces:
+            traces = TempoTraceStore(settings.tempo_url, client)
+        runner = HttpAgentRunner(settings.shootout_url, client)
+        tracing = OtelTracing()
+        try:
+            result = run_tour(
+                runner, task, tracing=tracing, clock=SystemClock(), traces=traces, sink=sink
+            )
+        finally:
+            tracing.shutdown()
+        return Report("tour", smoke.checks + result.report.checks)
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="stack", description=__doc__)
+    parser.add_argument("--no-color", action="store_true", help="plain output")
+    commands = parser.add_subparsers(dest="command", required=True)
+    listing = commands.add_parser("components", help="map each component to its repo")
+    listing.add_argument("--markdown", action="store_true", help="print a Markdown table")
+    smoke = commands.add_parser("smoke", help="check every service is healthy")
+    smoke.add_argument("--fake", action="store_true", help="use in-process fakes")
+    tour = commands.add_parser("tour", help="follow one request through every component")
+    tour.add_argument("--fake", action="store_true", help="use in-process fakes")
+    tour.add_argument("--no-traces", action="store_true", help="run without Beacon")
+    return parser
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
