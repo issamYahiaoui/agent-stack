@@ -1,0 +1,11 @@
+// Static site on Cloudflare Workers static assets: docs, the demo and the walkthrough video.
+// Built by `make site` into site/dist and deployed only by CI (.github/workflows/release.yml).
+{
+  "name": "agent-stack",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site/dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
