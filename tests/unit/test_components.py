@@ -36,3 +36,10 @@ def test_unknown_key_raises() -> None:
     except KeyError:
         return
     raise AssertionError("expected KeyError")
+
+
+def test_readme_components_table_is_generated_from_the_code() -> None:
+    block = (
+        README.read_text().split("<!-- COMPONENTS:START -->")[1].split("<!-- COMPONENTS:END -->")[0]
+    )
+    assert block.strip() == components_markdown()

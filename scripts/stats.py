@@ -127,7 +127,7 @@ def table() -> str:
     lines.append(
         f"Stats at commit `{stats['commit']}`; benchmark at commit `{bench['commit']}` "
         f"on {bench['machine']}, {bench['date']}. Raw results: "
-        "[`bench/results/`](bench/results/). Regenerate with `make stats bench`."
+        "[`bench/results/`](bench/results/). Regenerate with `make bench stats`."
     )
     return "\n".join(lines)
 
