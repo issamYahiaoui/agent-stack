@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "run_id": "fake-1",
+  "task_id": "stack-tour",
+  "harness": "baseline",
+  "model": "fake-model",
+  "steps": [
+    {
+      "index": 0,
+      "type": "tool_call",
+      "name": "recall",
+      "arguments": {
+        "query": "retry policy"
+      },
+      "result": {
+        "memories": [
+          {
+            "id": "m-12",
+            "text": "Retries: backoff, max 3 attempts"
+          },
+          {
+            "id": "m-7",
+            "text": "Retries: none (outdated)"
+          }
+        ]
+      },
+      "error": null,
+      "duration_ms": 4
+    },
+    {
+      "index": 1,
+      "type": "tool_call",
+      "name": "retrieve",
+      "arguments": {
+        "query": "retry policy",
+        "k": 2
+      },
+      "result": {
+        "chunks": [
+          {
+            "id": "c-1",
+            "text": "Backoff doubles, 3 attempts.",
+            "source": "docs/retries.md",
+            "score": 0.91
+          }
+        ]
+      },
+      "error": null,
+      "duration_ms": 6
+    },
+    {
+      "index": 2,
+      "type": "tool_call",
+      "name": "forget",
+      "arguments": {
+        "memory_id": "m-7"
+      },
+      "result": {
+        "forgotten": "m-7",
+        "countersign": {
+          "status": "approved",
+          "verified": true,
+          "approver": "fake"
+        }
+      },
+      "error": null,
+      "duration_ms": 3
+    }
+  ],
+  "final_answer": "Retries use exponential backoff capped at 3 attempts (memory m-12, docs/retries.md). The outdated note m-7 was forgotten after approval.",
+  "stop_reason": "completed",
+  "usage": {
+    "input_tokens": 412,
+    "output_tokens": 38,
+    "cached_tokens": 0,
+    "cost_usd": 0.0
+  },
+  "duration_ms": 20
+}

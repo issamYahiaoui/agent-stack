@@ -1,0 +1,115 @@
+{
+  "uid": "agent-stack",
+  "title": "Agent Stack: the tour request",
+  "tags": [
+    "agent-series",
+    "agent-stack"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "One request through the stack",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Each row below is one span the tour request produced. `invoke_agent` comes from Shootout, `execute_tool` from each tool call (Ledger over MCP, Gatekeeper, the Countersign-approved `forget`), `chat` from the LLM call through Tape. Run `make tour` and refresh. See `docs/tour.md`."
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Agent runs (invoke_agent)",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{name=~\"invoke_agent.*\"}",
+          "limit": 20,
+          "tableType": "traces"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Tool calls (execute_tool)",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{name=~\"execute_tool.*\"} | select(span.gen_ai.tool.name)",
+          "limit": 20,
+          "tableType": "spans"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "LLM calls through Tape (chat)",
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "query": "{name=~\"chat.*\"} | select(span.gen_ai.request.model, span.gen_ai.usage.input_tokens, span.gen_ai.usage.output_tokens)",
+          "limit": 20,
+          "tableType": "spans"
+        }
+      ]
+    }
+  ]
+}

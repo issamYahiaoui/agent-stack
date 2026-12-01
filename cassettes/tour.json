@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "interactions": [
+    {
+      "request_sha256": "2b9492c9eee49e1eb2f8c2f377fce2143447e2bc59b93ca191ca72c981b587c2",
+      "request": {
+        "model": "tour-model",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Answer from the memories and documents in the context. Cite their ids."
+          },
+          {
+            "role": "user",
+            "content": "What did we decide about the retry policy? Answer from memory and the docs, and forget the outdated note about it.\n\nContext:\n{\"id\": \"m-12\", \"score\": 2, \"text\": \"Retry policy decided 2026-10-02: exponential backoff, at most 3 attempts.\"}\n{\"id\": \"m-3\", \"score\": 1, \"text\": \"The on-call rotation changes every Monday.\"}\n{\"id\": \"c-1\", \"score\": 0.25, \"source\": \"docs/retries.md\", \"text\": \"Retry policy: exponential backoff starting at 200 ms, at most 3 attempts.\"}"
+          }
+        ],
+        "temperature": 0.0
+      },
+      "response": {
+        "id": "chatcmpl-tape",
+        "object": "chat.completion",
+        "model": "tour-model",
+        "choices": [
+          {
+            "index": 0,
+            "finish_reason": "stop",
+            "message": {
+              "role": "assistant",
+              "content": "Retries use exponential backoff capped at 3 attempts (memories m-12, m-3; sources docs/retries.md). The outdated note was forgotten after approval."
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 132,
+          "completion_tokens": 36,
+          "total_tokens": 168
+        }
+      }
+    }
+  ]
+}
