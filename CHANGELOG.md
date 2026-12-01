@@ -1,3 +1,13 @@
+# [0.1.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.0.0...v0.1.0) (2026-12-01)
+
+
+### Features
+
+* benchmark, stats table generator and VHS demo ([52bd0d7](https://github.com/issamYahiaoui/agent-stack/commit/52bd0d7ef373992682173c08712addc139ba6314))
+* compose file wiring the sibling images, stub override and smoke test (M1) ([e81f874](https://github.com/issamYahiaoui/agent-stack/commit/e81f8749a387754610a547335b42692a360f3d76))
+* stack CLI with smoke and tour checks, contract stubs for every sibling ([dc7502c](https://github.com/issamYahiaoui/agent-stack/commit/dc7502c8cc9b162e5a28a925648d0023a4106560))
+* static Cloudflare site with deploy job and live smoke test ([67781bf](https://github.com/issamYahiaoui/agent-stack/commit/67781bfcb4943544c31844a3dd2689fdff2e9e91))
+
 # Changelog
 
 All notable changes are written here by semantic-release from the conventional commits on
