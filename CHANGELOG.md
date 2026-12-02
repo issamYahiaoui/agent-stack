@@ -1,3 +1,10 @@
+## [0.1.2](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.1...v0.1.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ci:** retry each asset in the site smoke test ([a180552](https://github.com/issamYahiaoui/agent-stack/commit/a18055208c489a3d2c4dcfa8961ffe8a8718769d))
+
 ## [0.1.1](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.0...v0.1.1) (2026-12-02)
 
 
