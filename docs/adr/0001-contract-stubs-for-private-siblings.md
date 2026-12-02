@@ -23,5 +23,7 @@ implementation of the siblings.
 - CI runs the full composed stack, smoke test and tour on every pull request with no secrets.
 - The interface assumptions are written down once, in `docs/contracts.md`, and every one is
   marked PLACEHOLDER until checked against the sibling.
-- The stubs can drift from the real siblings. Backlog item 1 replaces this risk with a
-  contract test run against the real images when registry credentials are present.
+- The stubs can drift from the real siblings. The contract test (`make contract`, and the
+  CI job of the same name when the `GHCR_TOKEN` secret is set) runs the tour against the real
+  images and maps each passing check to the assumption IDs in `docs/contracts.md`, so a
+  confirmed assumption can lose its PLACEHOLDER mark.

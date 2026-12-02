@@ -16,6 +16,34 @@ the matching stub.
 | Trail | `ghcr.io/issamyahiaoui/agent-trajectory-evals:latest` | none | none | one-shot: `run /trajectories`, exit code 0 when every trajectory passes |
 | Beacon | `ghcr.io/issamyahiaoui/agent-observability-grafana:latest` | 3000, 3200, 4318 | `GET /api/health` | OTLP/HTTP on 4318; Tempo API `GET /api/v2/traces/{id}` on 3200 |
 
+## Assumptions, one per ID
+
+Each row is one assumption the stack makes about a sibling, with the tour checks that would
+confirm it against the real image. `make contract` (and the CI job of the same name, which runs
+when the `GHCR_TOKEN` secret is set) runs `make up` with the real images and prints this table
+with a result per row. When a row is confirmed there, change its status to `verified` and drop
+the matching PLACEHOLDER wording above. The IDs live in
+[`src/agent_stack/domain/assumptions.py`](../src/agent_stack/domain/assumptions.py), and a test
+keeps this table and that file in step.
+
+| ID | Status | Assumption |
+|---|---|---|
+| `tape-service` | PLACEHOLDER | Tape image serves `GET /healthz` on port 8080 |
+| `tape-replay` | PLACEHOLDER | Tape replays `TAPE_CASSETTE` in `TAPE_MODE=replay` behind `/v1/chat/completions` |
+| `ledger-service` | PLACEHOLDER | Ledger image serves `GET /healthz` on port 8000 with `DATABASE_URL` set |
+| `ledger-recall` | PLACEHOLDER | Ledger serves MCP at `/mcp` with a `recall(query)` tool |
+| `ledger-forget` | PLACEHOLDER | Ledger's `forget(memory_id, reason)` tool is the destructive call |
+| `gatekeeper-service` | PLACEHOLDER | Gatekeeper image serves `GET /healthz` on port 8000 with `QDRANT_URL` set |
+| `gatekeeper-retrieve` | PLACEHOLDER | Gatekeeper's `POST /retrieve {query, k}` returns `{chunks: [...]}`, used as `retrieve` |
+| `shootout-service` | PLACEHOLDER | Shootout image serves `GET /healthz` on port 8000 |
+| `shootout-runs` | PLACEHOLDER | Shootout's `POST /runs` returns a C1 trajectory |
+| `countersign-stamp` | PLACEHOLDER | `COUNTERSIGN_*` turn Countersign on; the step result carries `countersign: {status: "approved", verified: true}` |
+| `tailor-usage` | PLACEHOLDER | `CONTEXT_FIT_ENABLED` turns Tailor on; `usage.input_tokens` is the fitted prompt size |
+| `shootout-trace` | PLACEHOLDER | Shootout continues the caller's W3C trace context |
+| `beacon-service` | PLACEHOLDER | Beacon image serves `GET /api/health` on 3000 and OTLP/HTTP on 4318 |
+| `beacon-tempo` | PLACEHOLDER | Beacon serves the Tempo API `GET /api/v2/traces/{id}` on 3200 |
+| `trail-run` | PLACEHOLDER | Trail runs once as `run /trajectories` and exits 0 when every trajectory passes |
+
 ## Environment the stack sets (PLACEHOLDER names)
 
 | Service | Variables |
