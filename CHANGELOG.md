@@ -1,3 +1,10 @@
+## [0.1.3](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.2...v0.1.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **release:** do not persist the checkout token in the release job ([3a0322f](https://github.com/issamYahiaoui/agent-stack/commit/3a0322f9f1fde21f2b41a15b56d3a0ab9c4cb613))
+
 ## [0.1.2](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.1...v0.1.2) (2026-12-02)
 
 
