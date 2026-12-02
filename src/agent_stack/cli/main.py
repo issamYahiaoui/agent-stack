@@ -15,13 +15,19 @@ from agent_stack.adapters.fakes import (
     FakeTraceStore,
     FakeTracing,
 )
-from agent_stack.adapters.files import FileTrajectorySink
+from agent_stack.adapters.files import FileTrajectorySink, read_report, write_report
 from agent_stack.adapters.http import HttpAgentRunner, HttpHealthProbe, TempoTraceStore
 from agent_stack.adapters.tracing import OtelTracing
 from agent_stack.application.smoke import run_smoke
 from agent_stack.application.tour import run_tour
-from agent_stack.cli.render import components_markdown, components_text, report_text
+from agent_stack.cli.render import (
+    components_markdown,
+    components_text,
+    report_text,
+    verdicts_markdown,
+)
 from agent_stack.config import StackSettings
+from agent_stack.domain.assumptions import verdicts
 from agent_stack.domain.checks import Report
 from agent_stack.domain.components import probed
 from agent_stack.domain.tour import TourTask
@@ -33,13 +39,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "components":
         print(components_markdown() if args.markdown else components_text())
         return 0
+    if args.command == "contracts":
+        return _contracts(Path(args.report), args.trail_passed)
     settings = StackSettings()
     if args.command == "smoke":
         report = _smoke(settings, args.fake)
     else:
         report = _tour(settings, args.fake, args.no_traces)
     print(report_text(report, color))
+    report_file = args.report or settings.report_file
+    if report_file:
+        write_report(report, Path(report_file))
     return 0 if report.passed else 1
+
+
+def _contracts(report_file: Path, trail_passed: bool) -> int:
+    report = read_report(report_file)
+    print(verdicts_markdown(report, verdicts(report, trail_passed)))
+    return 0 if report.passed and trail_passed else 1
 
 
 def _smoke(settings: StackSettings, fake: bool) -> Report:
@@ -96,9 +113,18 @@ def _parser() -> argparse.ArgumentParser:
     listing.add_argument("--markdown", action="store_true", help="print a Markdown table")
     smoke = commands.add_parser("smoke", help="check every service is healthy")
     smoke.add_argument("--fake", action="store_true", help="use in-process fakes")
+    smoke.add_argument("--report", help="also write the report as JSON to this file")
     tour = commands.add_parser("tour", help="follow one request through every component")
     tour.add_argument("--fake", action="store_true", help="use in-process fakes")
     tour.add_argument("--no-traces", action="store_true", help="run without Beacon")
+    tour.add_argument("--report", help="also write the report as JSON to this file")
+    contracts = commands.add_parser(
+        "contracts", help="which PLACEHOLDER assumptions a tour report confirms (Markdown)"
+    )
+    contracts.add_argument("report", help="JSON report written by `stack tour --report`")
+    contracts.add_argument(
+        "--trail-passed", action="store_true", help="Trail exited 0 on the tour's trajectory"
+    )
     return parser
 
 

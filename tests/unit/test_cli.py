@@ -31,3 +31,27 @@ def test_smoke_against_nothing_fails_fast(monkeypatch: pytest.MonkeyPatch) -> No
     for key in ("TAPE", "LEDGER", "GATEKEEPER", "SHOOTOUT", "BEACON"):
         monkeypatch.setenv(f"STACK_{key}_URL", "http://127.0.0.1:9")
     assert main(["--no-color", "smoke"]) == 1
+
+
+def test_tour_report_feeds_contracts(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    report = tmp_path / "tour.json"
+    assert main(["--no-color", "tour", "--fake", "--report", str(report)]) == 0
+    assert json.loads(report.read_text())["passed"] is True
+    capsys.readouterr()
+    assert main(["contracts", str(report), "--trail-passed"]) == 0
+    out = capsys.readouterr().out
+    assert "13/13 tour checks passed; 15/15 PLACEHOLDER assumptions confirmed." in out
+
+
+def test_contracts_fails_without_trail(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    report = tmp_path / "tour.json"
+    main(["--no-color", "tour", "--fake", "--report", str(report)])
+    capsys.readouterr()
+    assert main(["contracts", str(report)]) == 1
+    assert "| `trail-run` |" in capsys.readouterr().out
+
+
+def test_report_file_from_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STACK_REPORT_FILE", str(tmp_path / "smoke.json"))
+    assert main(["--no-color", "smoke", "--fake"]) == 0
+    assert len(json.loads((tmp_path / "smoke.json").read_text())["checks"]) == 5
