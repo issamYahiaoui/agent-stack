@@ -78,6 +78,10 @@ jobs:
       - name: Build the site
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: uv sync --locked && make site
+      # wrangler-action installs wrangler with the repo's package manager (pnpm here).
+      - name: Enable pnpm
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: corepack enable
       - name: Deploy to Cloudflare Workers (static assets)
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
