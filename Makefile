@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site screenshots
+.PHONY: dev up up-stubs contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -10,6 +10,9 @@ up:             ## the real stack: published sibling images (placeholders, see d
 
 up-stubs:       ## the same stack with the contract stubs in place of the siblings
 	docker compose $(STUBS) up --build --abort-on-container-exit --exit-code-from trail
+
+contract:       ## the real images (needs a registry login): which PLACEHOLDERs they confirm
+	scripts/contract_test.sh out/contract
 
 down:
 	docker compose $(STUBS) down -v
