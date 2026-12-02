@@ -23,10 +23,13 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      # semantic-release's GitHub Actions recipe: no persisted checkout token, so its own
+      # pushes (tag, git note) authenticate with GITHUB_TOKEN instead of the extraheader.
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -38,10 +41,12 @@ jobs:
         uses: charmbracelet/vhs-action@v2
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start versions at 0.x (semantic-release starts at 1.0.0 without a tag)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$(git tag --list 'v*')" ]; then
             git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD | tail -n 1)"
-            git push origin v0.0.0
+            git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" v0.0.0
           fi
       - name: semantic-release
         env:
