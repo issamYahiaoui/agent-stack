@@ -12,7 +12,12 @@ done
 grep -q "Stack" <<<"$page" || fail "$url/ does not render the page"
 grep -q "walkthrough.mp4" <<<"$page" || fail "$url/ does not embed the walkthrough"
 for asset in demo.gif walkthrough.mp4 trace.png style.css; do
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/$asset")"
+  # A fresh deploy can serve the page before every asset has propagated, so retry.
+  for attempt in 1 2 3 4 5 6; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/$asset")"
+    [ "$code" = 200 ] && break
+    sleep $((attempt * 5))
+  done
   [ "$code" = 200 ] || fail "$url/$asset returned $code"
 done
 code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$url/no-such-page")"
