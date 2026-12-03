@@ -131,7 +131,14 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
       - run: uv sync --locked && make site links
+      - name: The index page in a browser (filter, map, theme switch)
+        run: make browser
       - uses: actions/upload-artifact@v7
         with:
           name: site
