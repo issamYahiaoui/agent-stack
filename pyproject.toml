@@ -1,6 +1,6 @@
 [project]
 name = "agent-stack"
-version = "0.2.0"
+version = "0.3.0"
 description = "The whole agent series running together from one compose file."
 readme = "README.md"
 license = "MIT"

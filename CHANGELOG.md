@@ -1,3 +1,10 @@
+# [0.3.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.2.0...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* **site:** link the Shootout playground ([3bd0ecf](https://github.com/issamYahiaoui/agent-stack/commit/3bd0ecf963171a97bc3043071a1bf31b993f1f70))
+
 # [0.2.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.3...v0.2.0) (2026-12-03)
 
 
