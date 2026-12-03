@@ -18,7 +18,7 @@ HEAD = """<!doctype html>
 <link rel="icon" href="/logo.svg">
 <link rel="stylesheet" href="/ink.css"></head>
 <body><a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap"><a class="brand" href="/">Issam Yahiaoui</a>
+<header class="top"><div class="wrap"><a class="brand" href="/">Issam .Y</a>
 <nav aria-label="Main"><a href="/#projects">Projects</a><a href="/#map">Map</a>
 <a href="{owner}" data-keep>GitHub</a></nav>
 <button class="theme" type="button" hidden>Light</button></div></header>
