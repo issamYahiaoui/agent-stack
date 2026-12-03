@@ -1,0 +1,18 @@
+[
+  {"repo": "tool-once", "name": "Once", "group": "Build", "lang": "TypeScript", "text": "Define an agent tool once and use it in every SDK and over MCP.", "try": "https://tool-once.mr-issam-yahiaoui.workers.dev/playground/", "feeds": ["agent-memory-ledger"]},
+  {"repo": "agent-tool-confirm", "name": "Countersign", "group": "Build", "lang": "TypeScript", "text": "Human approval for destructive tool calls. The model cannot change the arguments after the preview.", "try": "https://agent-tool-confirm.mr-issam-yahiaoui.workers.dev/playground/", "feeds": ["agent-memory-ledger", "agent-harness-shootout"]},
+  {"repo": "agent-memory-ledger", "name": "Ledger", "group": "Build", "lang": "TypeScript", "text": "A memory service where every write records why it happened and every recall shows its score.", "try": null, "feeds": ["agent-harness-shootout"]},
+  {"repo": "llm-context-fit", "name": "Tailor", "group": "Build", "lang": "Rust", "text": "Fit a conversation into a token budget without breaking its JSON.", "try": null, "feeds": ["agent-harness-shootout"]},
+  {"repo": "llm-decide", "name": "Verdict", "group": "Build", "lang": "Python", "text": "Ask a model a typed question and get probabilities, not prose.", "try": null, "feeds": ["agent-trajectory-evals"]},
+  {"repo": "agent-trajectory-evals", "name": "Trail", "group": "Test", "lang": "Python", "text": "pytest assertions for what an agent did, not only what it said.", "try": "https://agent-trajectory-evals.mr-issam-yahiaoui.workers.dev/playground/", "feeds": ["rag-pr-gate", "voice-agent-evals"]},
+  {"repo": "agent-harness-shootout", "name": "Shootout", "group": "Test", "lang": "Python", "text": "The same ten agent tasks run through five harnesses, side by side.", "try": null, "feeds": ["agent-trajectory-evals", "voice-latency-bench", "agent-stack"]},
+  {"repo": "llm-replay-proxy", "name": "Tape", "group": "Test", "lang": "Go", "text": "Record real LLM API traffic once, replay it byte for byte in tests.", "try": "https://llm-replay-proxy.mr-issam-yahiaoui.workers.dev/playground", "feeds": ["agent-harness-shootout", "prompt-cache-lint"]},
+  {"repo": "rag-pr-gate", "name": "Gatekeeper", "group": "Test", "lang": "Python", "text": "A RAG service where every retrieval change shows its effect on the pull request.", "try": null, "feeds": ["agent-harness-shootout"]},
+  {"repo": "voice-latency-bench", "name": "Stopwatch", "group": "Voice", "lang": "Python", "text": "How much latency a voice agent framework adds, in Arabic and in English.", "try": null, "feeds": []},
+  {"repo": "voice-agent-evals", "name": "Caller", "group": "Voice", "lang": "Python", "text": "Regression tests for voice agents, with pre-recorded callers.", "try": null, "feeds": []},
+  {"repo": "callsift", "name": "Callsift", "group": "Voice", "lang": "TypeScript", "text": "Classify call recordings with several engines fused by fixed rules.", "try": null, "feeds": []},
+  {"repo": "agent-observability-grafana", "name": "Beacon", "group": "Run", "lang": "Python", "text": "One Grafana stack for agents built on any SDK.", "try": null, "feeds": ["agent-harness-shootout", "agent-memory-ledger", "rag-pr-gate", "voice-latency-bench", "agent-stack"]},
+  {"repo": "prompt-cache-lint", "name": "Thrift", "group": "Run", "lang": "Rust", "text": "Find what breaks your prompt cache, offline, and put a price on it.", "try": null, "feeds": []},
+  {"repo": "ai-crawl-readiness", "name": "Open Door", "group": "Run", "lang": "Go", "text": "Check whether AI crawlers and answer engines can read your site.", "try": null, "feeds": []},
+  {"repo": "agent-stack", "name": "Stack", "group": "Run", "lang": "Python", "text": "The whole series running together from one compose file.", "try": "/stack", "feeds": []}
+]

@@ -14,7 +14,7 @@ The whole agent series running together from one compose file, with one request 
 <img src="assets/demo.gif" alt="stack tour: health checks for Tape, Shootout, Ledger and Gatekeeper, then checks that memory was recalled over MCP, the retriever was used, the destructive call was approved, the context fit the budget and the run replayed identically. 11 of 11 checks pass." width="100%">
 
 Still image: [`assets/demo.png`](assets/demo.png). Walkthrough video (104 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4).
-Live site: [agent-stack.mr-issam-yahiaoui.workers.dev](https://agent-stack.mr-issam-yahiaoui.workers.dev), deployed by CI to Cloudflare Workers after each release.
+Try it in your browser: [every project and its playground](https://agent-stack.mr-issam-yahiaoui.workers.dev), and [this stack's page](https://agent-stack.mr-issam-yahiaoui.workers.dev/stack), deployed by CI to Cloudflare Workers after each release.
 
 ## Quickstart
 

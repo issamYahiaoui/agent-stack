@@ -9,9 +9,9 @@ for attempt in 1 2 3 4 5 6; do
   [ -n "$page" ] && break
   sleep $((attempt * 5))
 done
-grep -q "Stack" <<<"$page" || fail "$url/ does not render the page"
-grep -q "walkthrough.mp4" <<<"$page" || fail "$url/ does not embed the walkthrough"
-for asset in demo.gif walkthrough.mp4 trace.png style.css; do
+grep -q 'id="agent-stack"' <<<"$page" || fail "$url/ does not list the projects"
+grep -q "walkthrough.mp4" <<<"$(curl -fsSL --max-time 10 "$url/stack")" || fail "$url/stack does not embed the walkthrough"
+for asset in demo.gif walkthrough.mp4 trace.png ink.css index.js fonts/outfit-500.woff2; do
   # A fresh deploy can serve the page before every asset has propagated, so retry.
   for attempt in 1 2 3 4 5 6; do
     code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/$asset")"
