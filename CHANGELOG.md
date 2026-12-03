@@ -1,3 +1,15 @@
+# [0.5.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **site:** keep the hero buttons at their own height ([796c97b](https://github.com/issamYahiaoui/agent-stack/commit/796c97b4ee79a1c053c86db0080518ef60e929cb))
+
+
+### Features
+
+* **site:** show how the projects connect first, and drop the name effect ([2f90d65](https://github.com/issamYahiaoui/agent-stack/commit/2f90d65d558c2e28526449571088f08f0bdbfa8f))
+
 # [0.4.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.3.0...v0.4.0) (2026-12-03)
 
 
