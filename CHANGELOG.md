@@ -1,3 +1,10 @@
+# [0.9.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.8.0...v0.9.0) (2026-12-03)
+
+
+### Features
+
+* **site:** link the Open Door playground from the index ([109e9c0](https://github.com/issamYahiaoui/agent-stack/commit/109e9c0a6bc0fc66d4085eebcc3c258a1d2ee8cf))
+
 # [0.8.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.7.1...v0.8.0) (2026-12-03)
 
 
