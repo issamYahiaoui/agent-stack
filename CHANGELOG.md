@@ -1,3 +1,10 @@
+# [0.6.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* shared interface blocks and an icon theme switch ([15ee0b9](https://github.com/issamYahiaoui/agent-stack/commit/15ee0b916bd49f502329d7080db771f93313e6d7))
+
 # [0.5.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.4.0...v0.5.0) (2026-12-03)
 
 
