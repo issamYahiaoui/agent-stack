@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links screenshots
+.PHONY: dev up up-stubs contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -59,6 +59,9 @@ screenshots:    ## docs/screenshots from a running stack with Beacon (needs play
 
 links:          ## fails if a playground link in site/projects.json is dead
 	uv run python scripts/check_links.py
+
+browser:        ## the index page in Chromium: filter, map, theme (after `make site`; SITE_URL=... for a live site)
+	node --test tests/browser/*.test.mjs
 
 site:           ## the static site for Cloudflare in site/dist
 	uv run python scripts/build_site.py

@@ -131,6 +131,7 @@ make lint typecheck test
 make dev                # the stubs as local processes; then `make tour` in another shell
 make bench stats        # regenerate the numbers above
 make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
+make site links browser # the Cloudflare site, its playground links, and the index page in Chromium
 ```
 
 ## License
