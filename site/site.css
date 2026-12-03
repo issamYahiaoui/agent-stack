@@ -9,7 +9,8 @@ html { scroll-padding-top: 96px; }
 .still:hover { background: var(--fill-2); }
 .still[hidden] { display: none; }
 @media (min-width: 1000px) {
-  .hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; }
+  .hero { grid-template: auto auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; }
+  .hero .chips { align-self: start; }
   .hero > :not(.ink) { grid-column: 1; }
   .ink { grid-area: 1 / 2 / span 3; height: 100%; min-height: 400px; }
 }
