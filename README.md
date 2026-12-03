@@ -97,7 +97,7 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 
 ## Design decisions and tradeoffs
 
-- **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs-for-private-siblings.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
+- **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
 - **One trace per tour, checked** ([ADR 2](docs/adr/0002-one-trace-per-tour.md)). Broken telemetry fails the tour. GenAI conventions pinned to semantic-conventions-genai v0.1.0.
 - **Beacon always on** ([ADR 3](docs/adr/0003-beacon-always-on.md)). It departs from the `obs` profile rule because observability is this repo's subject.
 - **Deterministic replays** ([ADR 4](docs/adr/0004-deterministic-replays.md)). Tape refuses unrecorded requests, and Ledger scopes memory per run through MCP `_meta`, so the same request twice gives the same trajectory.
@@ -119,9 +119,9 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 - If you only need one piece. Every sibling works alone; this repo adds nothing to a single component.
 - On a machine with under about 3 GB of free memory: Grafana LGTM alone wants about 1 GB.
 
-## Roadmap
+## Contributing
 
-Done: [`ROADMAP.md`](ROADMAP.md). Next, one item at a time: [`BACKLOG.md`](BACKLOG.md). Releases: [`CHANGELOG.md`](CHANGELOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/agent-stack/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Development
 

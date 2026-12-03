@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-STANDARDS.md 4.13 asks for a "By the numbers" table that comes from scripts and a CI job that
+The README has a "By the numbers" table that comes from scripts and a CI job that
 fails when the README is out of date. Wall-clock numbers differ on every machine and run, so
 "regenerate and diff" would fail on every CI run.
 

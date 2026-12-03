@@ -1,4 +1,4 @@
-"""Boundary schemas for the series contracts (STANDARDS.md section 5)."""
+"""Boundary schemas for the series contracts."""
 
 from typing import Any, Literal
 
