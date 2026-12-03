@@ -1,3 +1,10 @@
+# [0.7.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.6.0...v0.7.0) (2026-12-03)
+
+
+### Features
+
+* **site:** link six more playgrounds from the index ([e623d5f](https://github.com/issamYahiaoui/agent-stack/commit/e623d5f007a55f23c88ba0a470a484da3cedeacf))
+
 # [0.6.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.5.0...v0.6.0) (2026-12-03)
 
 
