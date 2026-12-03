@@ -29,10 +29,10 @@ def test_the_map_draws_one_line_per_connection_between_known_projects():
     assert index_page.graph(projects).count("<path") == sum(len(p["feeds"]) for p in projects)
 
 
-def test_a_project_without_a_playground_has_no_try_link():
-    without = next(p for p in index_page.load() if p["try"] is None)
-    row = index_page.page().split(f'id="{without["repo"]}"')[1].split("</li>")[0]
-    assert "Try it" not in row
+def test_only_a_project_with_a_playground_has_a_try_link():
+    project = index_page.load()[0] | {"feeds": []}
+    assert "Try it" in index_page.body([project | {"try": "https://example.com/"}])  # type: ignore[list-item]
+    assert "Try it" not in index_page.body([project | {"try": None}])  # type: ignore[list-item]
 
 
 def test_text_from_the_project_list_is_escaped():
