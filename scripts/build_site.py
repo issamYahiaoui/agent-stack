@@ -6,6 +6,7 @@ import re
 import shutil
 from pathlib import Path
 
+import index_page
 from agent_stack.cli.render import components_markdown
 
 ROOT = Path(__file__).parents[1]
@@ -18,7 +19,7 @@ COPY = {
     "docs/walkthrough.mp4": "walkthrough.mp4",
     "docs/screenshots/trace.png": "trace.png",
     "docs/screenshots/dashboard.png": "dashboard.png",
-    "site/style.css": "style.css",
+    "site/index.js": "index.js",
 }
 
 
@@ -42,38 +43,35 @@ def numbers() -> str:
     readme = (ROOT / "README.md").read_text()
     block = readme.split("<!-- NUMBERS:START -->")[1].split("<!-- NUMBERS:END -->")[0]
     table, _, note = block.strip().partition("\n\n")
-    return markdown_table(table) + f"<p class=note>{_inline(note)}</p>"
+    return (
+        f'<div class="scroll">{markdown_table(table)}</div>' + f"<p class=note>{_inline(note)}</p>"
+    )
 
 
 def page() -> str:
     tour = (ROOT / "docs" / "examples" / "tour-output.txt").read_text()
     trail = json.loads((ROOT / "docs" / "examples" / "stack-tour.json").read_text())
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stack: the agent series in one compose file</title>
-<link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="style.css"></head>
-<body><main>
-<h1><img class="logo" src="logo.svg" alt="" width="32" height="32"> Stack</h1>
-<p class="lead">The whole agent series running together from one compose file.
+    intro = "The whole agent series running together from one compose file."
+    return f"""{index_page.head("Stack: the agent series in one compose file", intro)}
+<main id="main" class="wrap doc">
+<h1>Stack</h1>
+<p class="lead">{intro}
 Source: <a href="{REPO}">{REPO.removeprefix("https://")}</a></p>
-<img src="demo.gif"
+<img src="/demo.gif"
      alt="The stack CLI following one request through every component: 11 checks pass">
 <h2>Walkthrough</h2>
-<video controls preload="metadata" poster="demo.png" src="walkthrough.mp4">
-  <a href="walkthrough.mp4">Download the walkthrough (MP4)</a></video>
+<video controls preload="metadata" poster="/demo.png" src="/walkthrough.mp4">
+  <a href="/walkthrough.mp4">Download the walkthrough (MP4)</a></video>
 <h2>Components</h2>
-{markdown_table(components_markdown())}
+<div class="scroll">{markdown_table(components_markdown())}</div>
 <h2>One request, every component</h2>
 <p>The tour sends one request to Shootout (task <code>{html.escape(trail["task_id"])}</code>)
 and checks what each component did:</p>
-<pre>{html.escape(tour)}</pre>
-<img src="trace.png" alt="The tour request as one trace in Beacon's Tempo">
+<pre class="out" tabindex="0">{html.escape(tour)}</pre>
+<img src="/trace.png" alt="The tour request as one trace in Beacon's Tempo">
 <h2>By the numbers</h2>
 {numbers()}
-</main></body></html>
-"""
+</main>{index_page.foot()}"""
 
 
 def main() -> None:
@@ -81,10 +79,15 @@ def main() -> None:
     DIST.mkdir(parents=True)
     for source, target in COPY.items():
         shutil.copy(ROOT / source, DIST / target)
-    (DIST / "index.html").write_text(page())
+    shutil.copytree(ROOT / "site" / "fonts", DIST / "fonts")
+    css = [(ROOT / "site" / name).read_text() for name in ("ink.css", "site.css")]
+    (DIST / "ink.css").write_text("\n".join(css))
+    (DIST / "index.html").write_text(index_page.page())
+    (DIST / "stack.html").write_text(page())
     (DIST / "404.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>Not found</title>'
-        '<p>Not found. <a href="/">Back to Stack</a></p>\n'
+        index_page.head("Not found", "This page does not exist.")
+        + '<main id="main" class="wrap doc"><h1>Not found</h1>'
+        '<p><a class="btn" href="/">All projects</a></p></main>' + index_page.foot()
     )
     print(f"site: {len(list(DIST.iterdir()))} files in {DIST.relative_to(ROOT)}")
 

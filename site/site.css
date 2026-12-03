@@ -1,0 +1,21 @@
+/* This site only. Tokens and components come from ink.css. */
+html { scroll-padding-top: 96px; }
+.hero { display: grid; gap: 24px; justify-items: start; padding-block: clamp(56px, 10vw, 120px) 40px; }
+.hero h1 { max-width: 17ch; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 88px; }
+.bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.row[hidden] { display: none; }
+.row:target h3 { text-decoration: underline; text-underline-offset: 6px; }
+.map { display: block; width: 100%; min-width: 900px; padding: 16px; font: 500 16px var(--font-sans); }
+.map text { fill: var(--on-wash); text-anchor: middle; }
+.map .col { font-size: 14px; }
+.map rect { fill: var(--wash-3); stroke: var(--on-wash); stroke-opacity: .5; }
+.map path { fill: none; stroke: var(--on-wash); stroke-opacity: .4; }
+.map a { outline: none; text-decoration: none; }
+.map a:hover rect, .map a:focus-visible rect { fill: var(--on-wash); }
+.map a:hover text, .map a:focus-visible text { fill: var(--wash-3); }
+.map.picked path:not(.on), .map.picked a:not(.on) { opacity: .25; }
+.map path.on { stroke-opacity: 1; stroke-width: 2; }
+.doc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 56px; }
+.doc h2 { margin-top: 40px; }
+.doc img, .doc video { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-tile); }
