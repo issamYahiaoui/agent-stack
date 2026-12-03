@@ -1,6 +1,7 @@
 /* This site only. Tokens and components come from ink.css. */
 html { scroll-padding-top: 96px; }
-.hero { display: grid; gap: 24px; justify-items: start; padding-block: clamp(56px, 10vw, 120px) 40px; }
+.hero { display: grid; gap: 24px; justify-items: start; padding-block: clamp(40px, 6vw, 72px) 0; }
+#map { padding-top: 56px; }
 /* Ink drawn in characters, beside the text and never behind it. */
 .ink { position: relative; justify-self: stretch; height: 220px; }
 .ink canvas { display: block; width: 100%; height: 100%; color: var(--ink-secondary); }
