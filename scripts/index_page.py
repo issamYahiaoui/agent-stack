@@ -19,7 +19,7 @@ HEAD = """<!doctype html>
 <link rel="stylesheet" href="/ink.css"></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap"><a class="brand" href="/">Issam .Y</a>
-<nav aria-label="Main"><a href="/#projects">Projects</a><a href="/#map">Map</a>
+<nav aria-label="Main"><a href="/#map">How they connect</a><a href="/#projects">Projects</a>
 <a href="{owner}" data-keep>GitHub</a></nav>
 <button class="theme" type="button" hidden>Light</button></div></header>
 """
@@ -124,16 +124,16 @@ in production. Playgrounds run in your browser: no install, no sign-up, no key.<
 <a class="btn outline" href="{OWNER}">GitHub</a></div>
 <div class="ink"><canvas aria-hidden="true"></canvas>
 <button class="still" type="button" hidden>Pause motion</button></div></section>
-<section class="wrap part" id="projects"><div class="bar"><h2>Projects</h2>
-<div class="chips" role="group" aria-label="Filter by purpose">{chips}</div></div>
-<p class="sr" role="status" id="count"></p>
-<ul class="rows">{"".join(_row(p) for p in projects)}</ul></section>
 <section class="wrap part" id="map"><h2>How they connect</h2>
 <p class="lead">A line joins a project to one that uses its output.
 Pick one to find it in the list.</p>
 <div class="wash"><div class="scroll" tabindex="0" role="region" aria-label="Project map">
 {graph(projects)}</div></div>
-</section></main>"""
+</section>
+<section class="wrap part" id="projects"><div class="bar"><h2>Projects</h2>
+<div class="chips" role="group" aria-label="Filter by purpose">{chips}</div></div>
+<p class="sr" role="status" id="count"></p>
+<ul class="rows">{"".join(_row(p) for p in projects)}</ul></section></main>"""
 
 
 def page() -> str:

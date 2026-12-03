@@ -151,23 +151,6 @@ if (canvas) {
   new ResizeObserver(paint).observe(canvas);
   document.fonts.ready.then(paint);
   sync();
-
-  // A name decodes under the mouse.
-  for (const row of rows) {
-    const title = row.querySelector("h3");
-    const word = title.textContent;
-    let timer = 0;
-    row.addEventListener("mouseenter", () => {
-      if (!on) return;
-      let done = 0;
-      clearInterval(timer);
-      timer = setInterval(() => {
-        done += 0.5;
-        title.textContent = [...word].map((c, i) => (i < done || c === " " ? c : "01<>/{}=+*"[Math.floor(Math.random() * 10)])).join("");
-        if (done >= word.length) clearInterval(timer);
-      }, 30);
-    });
-  }
 }
 
 // When each project last changed, from GitHub. Without an answer the pill is simply not there.
