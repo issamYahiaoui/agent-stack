@@ -1,3 +1,15 @@
+# [0.2.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.3...v0.2.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **site:** shorten the name in the header ([163cef8](https://github.com/issamYahiaoui/agent-stack/commit/163cef87514d2f8eca789145cf9e54cb5c07b304))
+
+
+### Features
+
+* **site:** add an index of every project in a black and white design ([dcbbeea](https://github.com/issamYahiaoui/agent-stack/commit/dcbbeeae20e890b31efa512ebe05a5ed29a68e4f))
+
 ## [0.1.3](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.2...v0.1.3) (2026-12-02)
 
 
