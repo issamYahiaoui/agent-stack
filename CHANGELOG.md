@@ -1,3 +1,10 @@
+# [0.4.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* **site:** project icons, metadata pills and motion on the index ([168d9a1](https://github.com/issamYahiaoui/agent-stack/commit/168d9a19dfbdff19546ac83f630bfffd456c27ac))
+
 # [0.3.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.2.0...v0.3.0) (2026-12-03)
 
 
