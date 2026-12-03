@@ -1,3 +1,10 @@
+## [0.7.1](https://github.com/issamYahiaoui/agent-stack/compare/v0.7.0...v0.7.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **site:** align the dropdown arrow and give chips a control border ([5f0ceff](https://github.com/issamYahiaoui/agent-stack/commit/5f0ceffb5e48c1fd77a8f82a9eb1b5d6c0df6fa6))
+
 # [0.7.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.6.0...v0.7.0) (2026-12-03)
 
 
