@@ -131,7 +131,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
-      - run: uv sync --locked && make site
+      - run: uv sync --locked && make site links
       - uses: actions/upload-artifact@v7
         with:
           name: site

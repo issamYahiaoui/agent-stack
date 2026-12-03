@@ -1,0 +1,64 @@
+/* This site only. Tokens and components come from ink.css. */
+html { scroll-padding-top: 96px; }
+.hero { display: grid; gap: 24px; justify-items: start; padding-block: clamp(40px, 6vw, 72px) 0; }
+#map { padding-top: 56px; }
+/* Ink drawn in characters, beside the text and never behind it. */
+.ink { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-self: stretch; height: 276px; gap: 8px; }
+.ink canvas { display: block; width: 100%; height: 100%; color: var(--ink-secondary); }
+/* An icon button like the theme switch: below the ink, its icon on the content edge. */
+.still { display: inline-grid; place-items: center; justify-self: end; width: 44px; height: 44px; margin-inline-end: -14px; padding: 0; border: 0; border-radius: var(--radius-nav); background: none; color: var(--ink); cursor: pointer; }
+.still::before { content: ""; width: 10px; height: 14px; border: solid currentColor; border-width: 0 2px; }
+[data-motion="off"] .still::before { width: 12px; border: 0; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.still:hover { background: var(--fill-2); }
+.still[hidden] { display: none; }
+@media (min-width: 1000px) {
+  .hero { grid-template: auto auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 40px; }
+  .hero .chips { align-self: start; }
+  .hero > :not(.ink) { grid-column: 1; }
+  .ink { grid-area: 1 / 2 / span 3; height: 100%; min-height: 400px; }
+}
+.hero h1 { max-width: 17ch; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 88px; }
+.part > h2 + .lead { margin-top: -12px; }
+.part > .theme { margin-inline-start: -12px; }
+.bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.who { display: flex; gap: 16px; align-items: center; }
+.who code { overflow-wrap: anywhere; }
+.icon { flex: none; width: 48px; height: 48px; padding: 11px; border: 1px solid var(--line); border-radius: var(--radius-input); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.row:hover .icon, .row:focus-within .icon { border-color: var(--ink); }
+.what { display: grid; gap: 10px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tags .when { background: none; box-shadow: inset 0 0 0 1px var(--line); font-family: var(--font-mono); font-weight: 400; }
+@media (min-width: 821px) { .row { grid-template-columns: minmax(230px, 1fr) minmax(0, 1.8fr) 216px; } }
+.row[hidden] { display: none; }
+.row:target h3 { text-decoration: underline; text-underline-offset: 6px; }
+.map { display: block; width: 100%; min-width: 900px; padding: 16px; font: 500 16px var(--font-sans); }
+.map text { fill: var(--on-wash); text-anchor: middle; }
+.map .col { font-size: 14px; }
+.map rect { fill: var(--wash-3); stroke: var(--on-wash); stroke-opacity: .5; }
+.map path { fill: none; stroke: var(--on-wash); stroke-opacity: .4; }
+.map a { outline: none; text-decoration: none; }
+.map a:hover rect, .map a:focus-visible rect { fill: var(--on-wash); }
+.map a:hover text, .map a:focus-visible text { fill: var(--wash-3); }
+.map.picked path:not(.on), .map.picked a:not(.on) { opacity: .25; }
+.map path.on { stroke-opacity: 1; stroke-width: 2; }
+.map .pulse { stroke-opacity: 1; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 2 98; stroke-dashoffset: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  .row:hover .icon path, .row:focus-within .icon path { stroke-dasharray: 1; animation: draw .9s var(--ease); }
+  .map.live .pulse { animation: flow 4s linear infinite; }
+  @supports (animation-timeline: view()) {
+    .row { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}
+[data-motion="off"] .row { animation: none; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes flow { to { stroke-dashoffset: -98; } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.doc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 56px; }
+.doc h2 { margin-top: 40px; }
+.doc img, .doc video { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-tile); }
+.doc .part { padding-top: 64px; }
+.doc .part > h2 { margin-top: 0; }
+.doc h2 + .block { margin-top: 0; }
+.part > details > summary { width: fit-content; padding-block: 10px; color: var(--ink-secondary); }
+.part > details { margin-top: -12px; }

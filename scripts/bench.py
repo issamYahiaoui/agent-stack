@@ -1,6 +1,6 @@
 """Benchmark: the stack's own overhead, and one tour request through the stub stack.
 
-Rules (STANDARDS.md 4.13): warm-up, at least 30 measured runs, a monotonic clock, fakes with
+Rules: warm-up, at least 30 measured runs, a monotonic clock, fakes with
 a known fixed delay to separate our overhead from the services', raw results committed.
 """
 

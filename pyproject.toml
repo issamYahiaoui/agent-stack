@@ -1,6 +1,6 @@
 [project]
 name = "agent-stack"
-version = "0.1.2"
+version = "0.7.1"
 description = "The whole agent series running together from one compose file."
 readme = "README.md"
 license = "MIT"
@@ -48,13 +48,13 @@ ignore = ["PLR2004", "PLR0913"]
 
 [tool.pyright]
 include = ["src", "stubs", "tests", "scripts"]
-extraPaths = ["stubs"]
+extraPaths = ["stubs", "scripts"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["stubs"]
+pythonpath = ["stubs", "scripts"]
 markers = ["e2e: starts every stub as a subprocess and runs the tour through them"]
 
 [tool.coverage.run]

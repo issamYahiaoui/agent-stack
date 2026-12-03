@@ -1,8 +1,7 @@
 # Sibling contracts used by the stack
 
-The siblings are private and their images could not be pulled from this repo, so the compose
-file is built against the contracts in `STANDARDS.md` section 5 plus the service details
-below. Every item marked **PLACEHOLDER** is an assumption about a sibling's interface that
+The compose file is built against the shared contracts plus the service details below, not
+against the siblings' published images. Every item marked **PLACEHOLDER** is an assumption about a sibling's interface that
 has not been checked against its code. The stubs in [`stubs/`](../stubs/) implement exactly
 these assumptions, so when a sibling differs, the fix is one line in `docker-compose.yml` and
 the matching stub.
@@ -65,7 +64,7 @@ keeps this table and that file in step.
 These names are in [`src/agent_stack/domain/tour.py`](../src/agent_stack/domain/tour.py)
 (`TourTask`) and can be changed in one place.
 
-## Fixed contracts (from STANDARDS.md section 5)
+## Fixed contracts
 
 - **C1 Trajectory**: validated by `TrajectoryModel` in
   [`src/agent_stack/adapters/contracts.py`](../src/agent_stack/adapters/contracts.py).

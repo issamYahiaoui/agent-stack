@@ -1,13 +1,12 @@
-# 1. Contract stubs stand in for the private siblings
+# 1. Contract stubs stand in for the siblings
 
 Status: accepted
 
 ## Context
 
-The stack wires published sibling images together, but the siblings are private and their
-images cannot be pulled here or in CI without credentials. A compose file nobody can run is
-not verifiable, and the definition of done asks for `docker compose up` to work from a clean
-clone.
+The stack wires sibling images together, but those images are not published to a registry
+yet. A compose file nobody can run is not verifiable, and `docker compose up` has to work
+from a clean clone.
 
 ## Decision
 

@@ -1,3 +1,69 @@
+## [0.7.1](https://github.com/issamYahiaoui/agent-stack/compare/v0.7.0...v0.7.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **site:** align the dropdown arrow and give chips a control border ([5f0ceff](https://github.com/issamYahiaoui/agent-stack/commit/5f0ceffb5e48c1fd77a8f82a9eb1b5d6c0df6fa6))
+
+# [0.7.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.6.0...v0.7.0) (2026-12-03)
+
+
+### Features
+
+* **site:** link six more playgrounds from the index ([e623d5f](https://github.com/issamYahiaoui/agent-stack/commit/e623d5f007a55f23c88ba0a470a484da3cedeacf))
+
+# [0.6.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* shared interface blocks and an icon theme switch ([15ee0b9](https://github.com/issamYahiaoui/agent-stack/commit/15ee0b916bd49f502329d7080db771f93313e6d7))
+
+# [0.5.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **site:** keep the hero buttons at their own height ([796c97b](https://github.com/issamYahiaoui/agent-stack/commit/796c97b4ee79a1c053c86db0080518ef60e929cb))
+
+
+### Features
+
+* **site:** show how the projects connect first, and drop the name effect ([2f90d65](https://github.com/issamYahiaoui/agent-stack/commit/2f90d65d558c2e28526449571088f08f0bdbfa8f))
+
+# [0.4.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* **site:** project icons, metadata pills and motion on the index ([168d9a1](https://github.com/issamYahiaoui/agent-stack/commit/168d9a19dfbdff19546ac83f630bfffd456c27ac))
+
+# [0.3.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.2.0...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* **site:** link the Shootout playground ([3bd0ecf](https://github.com/issamYahiaoui/agent-stack/commit/3bd0ecf963171a97bc3043071a1bf31b993f1f70))
+
+# [0.2.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.3...v0.2.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **site:** shorten the name in the header ([163cef8](https://github.com/issamYahiaoui/agent-stack/commit/163cef87514d2f8eca789145cf9e54cb5c07b304))
+
+
+### Features
+
+* **site:** add an index of every project in a black and white design ([dcbbeea](https://github.com/issamYahiaoui/agent-stack/commit/dcbbeeae20e890b31efa512ebe05a5ed29a68e4f))
+
+## [0.1.3](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.2...v0.1.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **release:** do not persist the checkout token in the release job ([3a0322f](https://github.com/issamYahiaoui/agent-stack/commit/3a0322f9f1fde21f2b41a15b56d3a0ab9c4cb613))
+
 ## [0.1.2](https://github.com/issamYahiaoui/agent-stack/compare/v0.1.1...v0.1.2) (2026-12-02)
 
 

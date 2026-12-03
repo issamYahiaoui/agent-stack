@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site screenshots
+.PHONY: dev up up-stubs contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -56,6 +56,9 @@ walkthrough:    ## docs/walkthrough.mp4 from demo/walkthrough and docs/examples 
 
 screenshots:    ## docs/screenshots from a running stack with Beacon (needs playwright)
 	node demo/screenshots.mjs
+
+links:          ## fails if a playground link in site/projects.json is dead
+	uv run python scripts/check_links.py
 
 site:           ## the static site for Cloudflare in site/dist
 	uv run python scripts/build_site.py

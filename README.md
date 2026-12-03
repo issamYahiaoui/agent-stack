@@ -14,7 +14,7 @@ The whole agent series running together from one compose file, with one request 
 <img src="assets/demo.gif" alt="stack tour: health checks for Tape, Shootout, Ledger and Gatekeeper, then checks that memory was recalled over MCP, the retriever was used, the destructive call was approved, the context fit the budget and the run replayed identically. 11 of 11 checks pass." width="100%">
 
 Still image: [`assets/demo.png`](assets/demo.png). Walkthrough video (104 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4).
-Live site: deployed by CI to Cloudflare Workers after each release, at `https://agent-stack.<account>.workers.dev` (the exact URL appears in the release job once the Cloudflare secrets are set).
+Try it in your browser: [every project and its playground](https://agent-stack.mr-issam-yahiaoui.workers.dev), and [this stack's page](https://agent-stack.mr-issam-yahiaoui.workers.dev/stack), deployed by CI to Cloudflare Workers after each release.
 
 ## Quickstart
 
@@ -97,7 +97,7 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 
 ## Design decisions and tradeoffs
 
-- **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs-for-private-siblings.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
+- **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
 - **One trace per tour, checked** ([ADR 2](docs/adr/0002-one-trace-per-tour.md)). Broken telemetry fails the tour. GenAI conventions pinned to semantic-conventions-genai v0.1.0.
 - **Beacon always on** ([ADR 3](docs/adr/0003-beacon-always-on.md)). It departs from the `obs` profile rule because observability is this repo's subject.
 - **Deterministic replays** ([ADR 4](docs/adr/0004-deterministic-replays.md)). Tape refuses unrecorded requests, and Ledger scopes memory per run through MCP `_meta`, so the same request twice gives the same trajectory.
@@ -119,9 +119,9 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 - If you only need one piece. Every sibling works alone; this repo adds nothing to a single component.
 - On a machine with under about 3 GB of free memory: Grafana LGTM alone wants about 1 GB.
 
-## Roadmap
+## Contributing
 
-Done: [`ROADMAP.md`](ROADMAP.md). Next, one item at a time: [`BACKLOG.md`](BACKLOG.md). Releases: [`CHANGELOG.md`](CHANGELOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/agent-stack/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Development
 
