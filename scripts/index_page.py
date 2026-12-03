@@ -37,7 +37,8 @@ Project = TypedDict(
         "repo": str,
         "name": str,
         "group": str,
-        "lang": str,
+        "tags": list[str],
+        "icon": str,
         "text": str,
         "try": str | None,
         "feeds": list[str],
@@ -63,9 +64,12 @@ def _row(project: Project) -> str:
     name = html.escape(project["name"])
     label = "Open" if live and live.startswith("/") else "Try it"
     link = f'<a class="btn arrow" href="{live}" aria-label="{label}: {name}">{label}</a>'
+    tags = "".join(f'<li class="tag">{html.escape(tag)}</li>' for tag in project["tags"])
     return f"""<li class="row" id="{project["repo"]}" data-group="{project["group"]}">
-<h3>{name}</h3>
-<p>{html.escape(project["text"])} <span class="tag">{project["lang"]}</span></p>
+<div class="who"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<path pathLength="1" d="{project["icon"]}"/></svg>
+<div><h3>{name}</h3><code class="meta">{project["repo"]}</code></div></div>
+<div class="what"><p>{html.escape(project["text"])}</p><ul class="tags">{tags}</ul></div>
 <div class="acts">{link if live else ""}
 <a class="btn outline" href="{source}" aria-label="Source: {name}">Source</a></div></li>"""
 
@@ -117,7 +121,9 @@ def body(projects: list[Project]) -> str:
 <p class="lead">Define tools, test what an agent did, measure a voice call, and see what happens
 in production. Playgrounds run in your browser: no install, no sign-up, no key.</p>
 <div class="chips"><a class="btn" href="#projects">Browse the tools</a>
-<a class="btn outline" href="{OWNER}">GitHub</a></div></section>
+<a class="btn outline" href="{OWNER}">GitHub</a></div>
+<div class="ink"><canvas aria-hidden="true"></canvas>
+<button class="still" type="button" hidden>Pause motion</button></div></section>
 <section class="wrap part" id="projects"><div class="bar"><h2>Projects</h2>
 <div class="chips" role="group" aria-label="Filter by purpose">{chips}</div></div>
 <p class="sr" role="status" id="count"></p>

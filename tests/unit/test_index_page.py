@@ -11,6 +11,17 @@ def test_every_project_is_listed_once_and_links_to_its_source():
         assert f"{index_page.OWNER}/{project['repo']}" in page
 
 
+def test_every_project_has_an_icon_of_its_own_and_its_tags():
+    projects = index_page.load()
+    page = index_page.page()
+    assert len({p["icon"] for p in projects}) == len(projects)
+    for project in projects:
+        row = page.split(f'id="{project["repo"]}"')[1].split('class="acts"')[0]
+        assert project["icon"] in row
+        assert project["tags"]
+        assert all(f'<li class="tag">{tag}</li>' in row for tag in project["tags"])
+
+
 def test_the_map_draws_one_line_per_connection_between_known_projects():
     projects = index_page.load()
     known = {p["repo"] for p in projects}
