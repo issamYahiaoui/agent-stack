@@ -99,6 +99,15 @@ jobs:
       - name: Smoke test the live site
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: scripts/smoke_site.sh "${{ steps.deploy.outputs.deployment-url }}"
+      - uses: actions/setup-node@v7
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        with:
+          node-version: 22
+      - name: The live index page in a browser
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && make browser
       - name: Report a failed deploy on the release
         if: failure()
         env:

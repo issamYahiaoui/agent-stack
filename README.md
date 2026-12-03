@@ -24,10 +24,10 @@ make up-stubs   # every sibling replaced by its contract stub; exits with Trail'
 open http://localhost:3000/d/agent-stack   # Grafana: admin / admin
 ```
 
-`make up` runs the same stack with the published sibling images instead.
+`make up` runs the same stack with the published sibling images instead, and `make contract` runs it and reports which of the assumptions in [`docs/contracts.md`](docs/contracts.md) the real images confirm.
 
 > [!WARNING]
-> The sibling images are private and were not pulled while building this repo. Their ports, environment variables and endpoints are assumptions listed in [`docs/contracts.md`](docs/contracts.md); every one is marked PLACEHOLDER. CI runs the stack with the contract stubs.
+> The sibling images are private and were not pulled while building this repo. Their ports, environment variables and endpoints are assumptions listed in [`docs/contracts.md`](docs/contracts.md); every one is marked PLACEHOLDER. CI runs the stack with the contract stubs, and runs the contract test against the real images only when the `GHCR_TOKEN` secret is set.
 
 ## Headline number
 
@@ -38,15 +38,15 @@ The time one request takes through the composed stack: Shootout calls Ledger ove
 <!-- NUMBERS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source lines (CLI, stubs, scripts) | 1804 Python, 36 Shell, 16 Dockerfile | `scc src stubs scripts`, code lines only |
-| Test lines | 380 Python | `scc tests` |
-| Tests | 48 tests, 95.6% line coverage of `agent_stack`, 4.9 s | `pytest --cov`, wall time includes the subprocess end-to-end test |
+| Source lines (CLI, stubs, scripts) | 1963 Python, 61 Shell, 16 Dockerfile | `scc src stubs scripts`, code lines only |
+| Test lines | 437 Python | `scc tests` |
+| Tests | 58 tests, 96.1% line coverage of `agent_stack`, 5.8 s | `pytest --cov`, wall time includes the subprocess end-to-end test |
 | Runtime dependencies | 5 | `[project].dependencies` in pyproject.toml |
 | Docker images | `agent-stack:local` 214.1 MB, `agent-stack-stubs:local` 257.1 MB | `docker image inspect`, uncompressed |
 | Tour check overhead | p50 0.581 ms, p95 0.692 ms | fake Shootout with a fixed 10 ms delay subtracted, 50 runs after 5 warm-up |
 | One request through the stub stack | p50 85.149 ms, p95 121.972 ms | `POST /runs`: MCP recall, retrieve, countersigned forget, replayed chat; 50 runs after 5 warm-up |
 
-Stats at commit `00cdf9b`; benchmark at commit `00cdf9b` on Intel(R) Xeon(R) Processor @ 2.30GHz x4, Linux, Python 3.12.3, 2026-12-01. Raw results: [`bench/results/`](bench/results/). Regenerate with `make bench stats`.
+Stats at commit `3a0322f`; benchmark at commit `00cdf9b` on Intel(R) Xeon(R) Processor @ 2.30GHz x4, Linux, Python 3.12.3, 2026-12-01. Raw results: [`bench/results/`](bench/results/). Regenerate with `make bench stats`.
 <!-- NUMBERS:END -->
 
 ## Components
@@ -130,6 +130,8 @@ uv sync                 # Python 3.12, dev tools included
 make lint typecheck test
 make dev                # the stubs as local processes; then `make tour` in another shell
 make bench stats        # regenerate the numbers above
+make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
+make site links browser # the Cloudflare site, its playground links, and the index page in Chromium
 ```
 
 ## License

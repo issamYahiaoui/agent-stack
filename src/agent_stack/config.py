@@ -14,6 +14,8 @@ class StackSettings(BaseSettings):
     beacon_url: str = "http://localhost:3000"
     tempo_url: str | None = "http://localhost:3200"
     trajectories_dir: str = "out/trajectories"
+    report_file: str | None = None
+    """Where `stack smoke` and `stack tour` also write their report as JSON, if set."""
     context_budget: int = Field(default=2048, gt=0)
     wait_seconds: float = Field(default=60.0, ge=0)
 

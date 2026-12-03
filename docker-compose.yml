@@ -99,6 +99,7 @@ services:
       STACK_BEACON_URL: http://beacon:3000
       STACK_TEMPO_URL: http://beacon:3200
       STACK_TRAJECTORIES_DIR: /work/out/trajectories
+      STACK_REPORT_FILE: /work/out/tour.json
       STACK_WAIT_SECONDS: "120"
     volumes: ["trajectories:/work/out/trajectories"]
     command: ["tour"]

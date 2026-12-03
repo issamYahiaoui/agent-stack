@@ -1,5 +1,6 @@
 """Plain terminal and Markdown renderings of reports and the component table."""
 
+from agent_stack.domain.assumptions import Verdict
 from agent_stack.domain.checks import Report
 from agent_stack.domain.components import SERIES, Component, Role
 
@@ -21,6 +22,23 @@ def report_text(report: Report, color: bool) -> str:
     total, failed = len(report.checks), len(report.failures)
     summary = f"{total - failed}/{total} checks passed"
     lines.append(_paint(summary, "32" if report.passed else "31", color))
+    return "\n".join(lines)
+
+
+def verdicts_markdown(report: Report, verdicts: tuple[Verdict, ...]) -> str:
+    confirmed = sum(v.confirmed for v in verdicts)
+    total, failed = len(report.checks), len(report.failures)
+    lines = [
+        f"{total - failed}/{total} tour checks passed; "
+        f"{confirmed}/{len(verdicts)} PLACEHOLDER assumptions confirmed.",
+        "",
+        "| ID | Assumption | Confirmed by | Result |",
+        "|---|---|---|---|",
+    ]
+    for v in verdicts:
+        checks = ", ".join(f"{c}: {n}" for c, n in v.assumption.confirmed_by)
+        result = "confirmed" if v.confirmed else "**not confirmed**"
+        lines.append(f"| `{v.assumption.id}` | {v.assumption.statement} | {checks} | {result} |")
     return "\n".join(lines)
 
 

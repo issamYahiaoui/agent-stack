@@ -1,17 +1,17 @@
 {
-  "commit": "00cdf9b",
+  "commit": "3a0322f",
   "loc_source": {
-    "Python": 1804,
-    "Shell": 36,
+    "Python": 1963,
+    "Shell": 61,
     "Dockerfile": 16
   },
   "loc_tests": {
-    "Python": 380
+    "Python": 437
   },
   "tests": {
-    "count": 48,
-    "line_coverage_percent": 95.6,
-    "wall_seconds": 4.9
+    "count": 58,
+    "line_coverage_percent": 96.1,
+    "wall_seconds": 5.8
   },
   "runtime_dependencies": 5,
   "images_mb": {
