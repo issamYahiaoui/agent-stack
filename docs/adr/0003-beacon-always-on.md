@@ -4,8 +4,8 @@ Status: accepted
 
 ## Context
 
-STANDARDS.md 4.7 puts the local observability stack behind the `obs` compose profile and
-keeps telemetry off unless it is up. This repo's scope is the opposite case: the request must
+The sibling projects put the local observability stack behind the `obs` compose profile and
+keep telemetry off unless it is up. This repo's scope is the opposite case: the request must
 be visible in Beacon's dashboards, and the tour checks it.
 
 ## Decision

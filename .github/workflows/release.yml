@@ -1,6 +1,6 @@
 name: Release
 
-# Runs only after CI has passed on main (STANDARDS.md 4.14).
+# Runs only after CI has passed on main.
 on:
   workflow_run:
     workflows: [CI]
@@ -111,7 +111,7 @@ jobs:
             -f body="$body"$'\n\n'"> [!CAUTION]"$'\n'"> Deploy or smoke test failed: $RUN_URL"
 
   publish:
-    # Registry publishing is configured but disabled until the repo is public (STANDARDS.md 4.14).
+    # Registry publishing is configured but disabled for now.
     needs: release
     if: false
     runs-on: ubuntu-latest
