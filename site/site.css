@@ -20,6 +20,7 @@ html { scroll-padding-top: 96px; }
 .hero h1 { max-width: 17ch; }
 .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 88px; }
 .part > h2 + .lead { margin-top: -12px; }
+.part > .theme { margin-inline-start: -12px; }
 .bar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .who { display: flex; gap: 16px; align-items: center; }
 .who code { overflow-wrap: anywhere; }
