@@ -21,11 +21,13 @@ HEAD = """<!doctype html>
 <header class="top"><div class="wrap"><a class="brand" href="/">Issam .Y</a>
 <nav aria-label="Main"><a href="/#map">How they connect</a><a href="/#projects">Projects</a>
 <a href="{owner}" data-keep>GitHub</a></nav>
-<button class="theme" type="button" hidden>Light</button></div></header>
+<button class="theme" type="button" aria-label="Light theme" hidden></button></div></header>
 """
 
 FOOT = """<footer class="foot"><div class="wrap"><span>Open source by Issam Yahiaoui</span>
+<a href="/ui">Interface blocks</a>
 <a href="{owner}">github.com/issamYahiaoui</a></div></footer>
+<script src="/ink.js"></script>
 <script src="/index.js"></script></body></html>
 """
 
@@ -123,7 +125,7 @@ in production. Playgrounds run in your browser: no install, no sign-up, no key.<
 <div class="chips"><a class="btn" href="#projects">Browse the tools</a>
 <a class="btn outline" href="{OWNER}">GitHub</a></div>
 <div class="ink"><canvas aria-hidden="true"></canvas>
-<button class="still" type="button" hidden>Pause motion</button></div></section>
+<button class="still" type="button" aria-label="Pause motion" hidden></button></div></section>
 <section class="wrap part" id="map"><h2>How they connect</h2>
 <p class="lead">A line joins a project to one that uses its output.
 Pick one to find it in the list.</p>

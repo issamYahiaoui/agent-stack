@@ -1,20 +1,5 @@
-// Theme, project filter, map highlight and motion. The page reads fully without any of it.
+// Project filter, map highlight and motion; ink.js has the theme. The page reads fully without any of it.
 const root = document.documentElement;
-const theme = document.querySelector(".theme");
-const name = () => (theme.textContent = root.dataset.theme === "light" ? "Dark" : "Light");
-theme.hidden = false;
-name();
-theme.addEventListener("click", () => {
-  root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
-  try {
-    localStorage.theme = root.dataset.theme;
-  } catch {
-    // Storage is blocked: the choice lasts until the page closes.
-  }
-  name();
-  if (canvas) paint();
-});
-
 const chips = [...document.querySelectorAll(".chip")];
 const rows = [...document.querySelectorAll(".row")];
 const show = (chip) => {
@@ -65,7 +50,7 @@ function paint() {
   pen.letterSpacing = "0.01px"; // any spacing turns ligatures off, so "==" stays two characters
   pen.fillStyle = getComputedStyle(canvas).color;
   const step = pen.measureText("0").width;
-  for (let y = 0; y < h; y += CELL) {
+  for (let y = 0; y + CELL <= h; y += CELL) {
     let line = "";
     for (let x = 0; x < w; x += step) {
       // Two folded waves make the wash; the edges thin out, as ink does on paper.
@@ -107,7 +92,8 @@ if (canvas) {
   const sync = () => {
     cancelAnimationFrame(frame);
     root.dataset.motion = on ? "on" : "off";
-    still.textContent = on ? "Pause motion" : "Play motion";
+    still.title = on ? "Pause motion" : "Play motion";
+    still.setAttribute("aria-label", still.title);
     still.hidden = reduced.matches;
     map.classList.toggle("live", on && shown.has(map));
     if (on && shown.has(canvas)) frame = requestAnimationFrame(tick);
@@ -150,6 +136,7 @@ if (canvas) {
   watch.observe(map);
   new ResizeObserver(paint).observe(canvas);
   document.fonts.ready.then(paint);
+  root.addEventListener("ink:theme", paint);
   sync();
 }
 

@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 import index_page
+import ui_page
 from agent_stack.cli.render import components_markdown
 
 ROOT = Path(__file__).parents[1]
@@ -20,6 +21,7 @@ COPY = {
     "docs/screenshots/trace.png": "trace.png",
     "docs/screenshots/dashboard.png": "dashboard.png",
     "site/index.js": "index.js",
+    "site/ink.js": "ink.js",
 }
 
 
@@ -36,7 +38,7 @@ def markdown_table(markdown: str) -> str:
     body = "".join(
         "<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in row) + "</tr>" for row in cells[2:]
     )
-    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+    return f'<table class="data"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
 
 
 def numbers() -> str:
@@ -44,7 +46,9 @@ def numbers() -> str:
     block = readme.split("<!-- NUMBERS:START -->")[1].split("<!-- NUMBERS:END -->")[0]
     table, _, note = block.strip().partition("\n\n")
     return (
-        f'<div class="scroll">{markdown_table(table)}</div>' + f"<p class=note>{_inline(note)}</p>"
+        '<figure class="block"><figcaption>Numbers</figcaption>'
+        f'<div class="scroll">{markdown_table(table)}</div></figure>'
+        f'<p class="note">{_inline(note)}</p>'
     )
 
 
@@ -63,11 +67,13 @@ Source: <a href="{REPO}">{REPO.removeprefix("https://")}</a></p>
 <video controls preload="metadata" poster="/demo.png" src="/walkthrough.mp4">
   <a href="/walkthrough.mp4">Download the walkthrough (MP4)</a></video>
 <h2>Components</h2>
-<div class="scroll">{markdown_table(components_markdown())}</div>
+<figure class="block"><figcaption>Components</figcaption>
+<div class="scroll">{markdown_table(components_markdown())}</div></figure>
 <h2>One request, every component</h2>
 <p>The tour sends one request to Shootout (task <code>{html.escape(trail["task_id"])}</code>)
 and checks what each component did:</p>
-<pre class="out" tabindex="0">{html.escape(tour)}</pre>
+<figure class="block"><figcaption>make tour</figcaption>
+<pre tabindex="0"><code data-lang="text">{html.escape(tour)}</code></pre></figure>
 <img src="/trace.png" alt="The tour request as one trace in Beacon's Tempo">
 <h2>By the numbers</h2>
 {numbers()}
@@ -84,6 +90,7 @@ def main() -> None:
     (DIST / "ink.css").write_text("\n".join(css))
     (DIST / "index.html").write_text(index_page.page())
     (DIST / "stack.html").write_text(page())
+    (DIST / "ui.html").write_text(ui_page.page())
     (DIST / "404.html").write_text(
         index_page.head("Not found", "This page does not exist.")
         + '<main id="main" class="wrap doc"><h1>Not found</h1>'
