@@ -1,3 +1,13 @@
+# [0.8.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.7.1...v0.8.0) (2026-12-03)
+
+
+### Features
+
+* **cli:** write the tour report as JSON and map it to the contract assumptions ([ba21494](https://github.com/issamYahiaoui/agent-stack/commit/ba2149436781392e068553c88a673b2d46105790))
+* **compose:** make contract runs the real images and reports confirmed assumptions ([d94da13](https://github.com/issamYahiaoui/agent-stack/commit/d94da13540b015bb7d363fe9b8b07809018dc1b6))
+* **site:** link the Beacon, Verdict and Thrift playgrounds ([7b920a8](https://github.com/issamYahiaoui/agent-stack/commit/7b920a8edaec585cb4ed66f4b21b8ce181b5d9ae))
+* **site:** link the Verdict and Beacon playgrounds from the index ([c915541](https://github.com/issamYahiaoui/agent-stack/commit/c9155418c871dfae706273493c8c9673c352a9b0))
+
 ## [0.7.1](https://github.com/issamYahiaoui/agent-stack/compare/v0.7.0...v0.7.1) (2026-12-03)
 
 
