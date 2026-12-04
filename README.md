@@ -24,7 +24,7 @@ make up-stubs   # every sibling replaced by its contract stub; exits with Trail'
 open http://localhost:3000/d/agent-stack   # Grafana: admin / admin
 ```
 
-`make up` runs the same stack with the published sibling images instead, and `make contract` runs it and reports which of the assumptions in [`docs/contracts.md`](docs/contracts.md) the real images confirm.
+`make up` runs the same stack with the published sibling images instead, and `make contract` runs it and reports which of the assumptions in [`docs/contracts.md`](docs/contracts.md) the real images confirm. Every image is pinned to a released version (never `latest`), so one checkout always runs one exact stack; override any sibling with its `*_IMAGE` variable in `.env`.
 
 > [!WARNING]
 > The sibling images are private and were not pulled while building this repo. Their ports, environment variables and endpoints are assumptions listed in [`docs/contracts.md`](docs/contracts.md); every one is marked PLACEHOLDER. CI runs the stack with the contract stubs, and runs the contract test against the real images only when the `GHCR_TOKEN` secret is set.
@@ -102,6 +102,7 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 - **Beacon always on** ([ADR 3](docs/adr/0003-beacon-always-on.md)). It departs from the `obs` profile rule because observability is this repo's subject.
 - **Deterministic replays** ([ADR 4](docs/adr/0004-deterministic-replays.md)). Tape refuses unrecorded requests, and Ledger scopes memory per run through MCP `_meta`, so the same request twice gives the same trajectory.
 - **Generated numbers** ([ADR 5](docs/adr/0005-generated-numbers.md)). The table renders from committed JSON; CI fails when they disagree.
+- **Pinned images** ([ADR 6](docs/adr/0006-pinned-images.md)). Each sibling runs at a released `0.x.y` tag, so a stack that passed once passes again; the price is a manual bump, in three files that a test keeps in step.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
