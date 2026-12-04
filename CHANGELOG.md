@@ -1,3 +1,10 @@
+# [0.10.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.9.0...v0.10.0) (2026-12-04)
+
+
+### Features
+
+* **compose:** pin every sibling image to a released version ([caa984d](https://github.com/issamYahiaoui/agent-stack/commit/caa984d070881334cc365a4ab9a9dd42302a3a7d))
+
 # [0.9.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.8.0...v0.9.0) (2026-12-03)
 
 
