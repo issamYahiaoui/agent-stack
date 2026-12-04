@@ -5,6 +5,10 @@
 # verified from this repo (they are private). Their ports, environment variables and commands
 # follow docs/contracts.md. Override any image with the matching *_IMAGE variable, or run
 # `make up-stubs` to swap every sibling for the contract stubs in compose.stubs.yml.
+#
+# Every image is pinned to a released version, never `latest`, so the same checkout always runs
+# the same stack. Each sibling tag is that sibling's latest release when it was pinned; bump it
+# here, in .env.example and in docs/contracts.md together (tests/unit/test_image_pins.py checks).
 name: agent-stack
 
 x-otel: &otel
@@ -14,14 +18,14 @@ x-otel: &otel
 services:
   beacon:
     # Beacon: collector rules normalising each SDK to the GenAI conventions, plus dashboards.
-    image: ${BEACON_IMAGE:-ghcr.io/issamyahiaoui/agent-observability-grafana:latest}
+    image: ${BEACON_IMAGE:-ghcr.io/issamyahiaoui/agent-observability-grafana:0.3.0}
     ports: ["3000:3000", "4318:4318", "3200:3200"]
     volumes:
       - ./ops/grafana/agent-stack.json:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-stack/agent-stack.json:ro
       - ./ops/grafana/provisioning.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agent-stack.yaml:ro
 
   tape:
-    image: ${TAPE_IMAGE:-ghcr.io/issamyahiaoui/llm-replay-proxy:latest}
+    image: ${TAPE_IMAGE:-ghcr.io/issamyahiaoui/llm-replay-proxy:0.7.1}
     environment:
       <<: *otel
       OTEL_SERVICE_NAME: tape
@@ -42,7 +46,7 @@ services:
       retries: 30
 
   ledger:
-    image: ${LEDGER_IMAGE:-ghcr.io/issamyahiaoui/agent-memory-ledger:latest}
+    image: ${LEDGER_IMAGE:-ghcr.io/issamyahiaoui/agent-memory-ledger:0.4.1}
     depends_on:
       ledger-db: { condition: service_healthy }
     environment:
@@ -57,7 +61,7 @@ services:
     image: qdrant/qdrant:v1.20.3
 
   gatekeeper:
-    image: ${GATEKEEPER_IMAGE:-ghcr.io/issamyahiaoui/rag-pr-gate:latest}
+    image: ${GATEKEEPER_IMAGE:-ghcr.io/issamyahiaoui/rag-pr-gate:0.4.0}
     depends_on: [qdrant]
     environment:
       <<: *otel
@@ -69,7 +73,7 @@ services:
 
   shootout:
     # Countersign and Tailor run inside Shootout as libraries; these flags turn them on.
-    image: ${SHOOTOUT_IMAGE:-ghcr.io/issamyahiaoui/agent-harness-shootout:latest}
+    image: ${SHOOTOUT_IMAGE:-ghcr.io/issamyahiaoui/agent-harness-shootout:0.7.0}
     depends_on: [tape, ledger, gatekeeper]
     environment:
       <<: *otel
@@ -105,7 +109,7 @@ services:
     command: ["tour"]
 
   trail:
-    image: ${TRAIL_IMAGE:-ghcr.io/issamyahiaoui/agent-trajectory-evals:latest}
+    image: ${TRAIL_IMAGE:-ghcr.io/issamyahiaoui/agent-trajectory-evals:0.4.1}
     depends_on:
       stack: { condition: service_completed_successfully }
     environment:
