@@ -95,6 +95,17 @@ flowchart LR
 
 The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](docs/tour.md).
 
+### Approving the destructive call yourself
+
+By default a demo policy approves the `forget` call. To decide it yourself, start the stack in manual mode and answer from a second terminal:
+
+```bash
+COUNTERSIGN_APPROVER=manual make up-stubs                # the tour stops at the forget call
+docker compose exec stack stack approve <token>          # or: stack refuse <token>
+```
+
+The tour prints the held call and both commands, with the token. It sends its request twice (the second run checks the replay), so it asks twice. `stack approvals` lists what is waiting; with no decision within `COUNTERSIGN_APPROVAL_TIMEOUT` seconds (300 by default) the call is refused. A refused call never reaches Ledger, and the tour's countersign check fails with the reason. From the host, `uv run stack approve <token>` works too, since Shootout's port 8000 is published.
+
 ## Design decisions and tradeoffs
 
 - **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
@@ -103,6 +114,7 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 - **Deterministic replays** ([ADR 4](docs/adr/0004-deterministic-replays.md)). Tape refuses unrecorded requests, and Ledger scopes memory per run through MCP `_meta`, so the same request twice gives the same trajectory.
 - **Generated numbers** ([ADR 5](docs/adr/0005-generated-numbers.md)). The table renders from committed JSON; CI fails when they disagree.
 - **Pinned images** ([ADR 6](docs/adr/0006-pinned-images.md)). Each sibling runs at a released `0.x.y` tag, so a stack that passed once passes again; the price is a manual bump, in three files that a test keeps in step.
+- **A person can approve the destructive call** ([ADR 7](docs/adr/0007-manual-approval.md)). With `COUNTERSIGN_APPROVER=manual` the tour pauses on `forget` until `stack approve <token>` or `stack refuse <token>`; a refusal fails the countersign check. The default stays `auto` so CI and `make up-stubs` need nobody at the keyboard.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
@@ -115,7 +127,7 @@ The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](
 
 ## When not to use this
 
-- As a production deployment. It is a reference wiring: one replica per service, auto-approved destructive calls (`COUNTERSIGN_APPROVER=auto`), default Grafana credentials, a demo HMAC secret.
+- As a production deployment. It is a reference wiring: one replica per service, auto-approved destructive calls by default (`COUNTERSIGN_APPROVER=auto`), approval endpoints without authentication in manual mode, default Grafana credentials, a demo HMAC secret.
 - To measure the siblings. The benchmark measures the wiring around stubs; each sibling measures itself in its own repo.
 - If you only need one piece. Every sibling works alone; this repo adds nothing to a single component.
 - On a machine with under about 3 GB of free memory: Grafana LGTM alone wants about 1 GB.
