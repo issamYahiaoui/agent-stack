@@ -2,7 +2,9 @@
 
 import argparse
 import sys
-from collections.abc import Sequence
+import threading
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
@@ -16,17 +18,25 @@ from agent_stack.adapters.fakes import (
     FakeTracing,
 )
 from agent_stack.adapters.files import FileTrajectorySink, read_report, write_report
-from agent_stack.adapters.http import HttpAgentRunner, HttpHealthProbe, TempoTraceStore
+from agent_stack.adapters.http import (
+    HttpAgentRunner,
+    HttpApprovals,
+    HttpHealthProbe,
+    TempoTraceStore,
+)
 from agent_stack.adapters.tracing import OtelTracing
+from agent_stack.application.approvals import announce_pending, decide
 from agent_stack.application.smoke import run_smoke
 from agent_stack.application.tour import run_tour
 from agent_stack.cli.render import (
     components_markdown,
     components_text,
+    pending_text,
     report_text,
     verdicts_markdown,
 )
 from agent_stack.config import StackSettings
+from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.assumptions import verdicts
 from agent_stack.domain.checks import Report
 from agent_stack.domain.components import probed
@@ -42,6 +52,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "contracts":
         return _contracts(Path(args.report), args.trail_passed)
     settings = StackSettings()
+    if args.command in ("approve", "refuse"):
+        return _decide(settings, args.token, approve=args.command == "approve", color=color)
+    if args.command == "approvals":
+        return _list_pending(settings)
     if args.command == "smoke":
         report = _smoke(settings, args.fake)
     else:
@@ -51,6 +65,53 @@ def main(argv: Sequence[str] | None = None) -> int:
     if report_file:
         write_report(report, Path(report_file))
     return 0 if report.passed else 1
+
+
+def _decide(settings: StackSettings, token: str, *, approve: bool, color: bool) -> int:
+    with httpx.Client() as client:
+        check = decide(HttpApprovals(settings.shootout_url, client), token, approve)
+    print(report_text(Report(f"stack {'approve' if approve else 'refuse'}", (check,)), color))
+    return 0 if check.passed else 1
+
+
+def _list_pending(settings: StackSettings) -> int:
+    with httpx.Client() as client:
+        try:
+            waiting = HttpApprovals(settings.shootout_url, client).pending()
+        except ApprovalError as error:
+            print(f"stack approvals: {error}", file=sys.stderr)
+            return 1
+    print("\n\n".join(pending_text(p) for p in waiting) or "No call is waiting for approval.")
+    return 0
+
+
+@contextmanager
+def _announcing(settings: StackSettings) -> Generator[None]:
+    """In manual mode, print each destructive call that starts waiting, with the command."""
+    if settings.countersign_approver != "manual":
+        yield
+        return
+    done = threading.Event()
+
+    def notify(pending: PendingApproval) -> None:
+        print(pending_text(pending), flush=True)
+
+    def watch() -> None:
+        with httpx.Client() as client:
+            announce_pending(
+                HttpApprovals(settings.shootout_url, client),
+                notify,
+                clock=SystemClock(),
+                stop=done.is_set,
+            )
+
+    watcher = threading.Thread(target=watch, name="approvals", daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        done.set()
+        watcher.join(timeout=5)
 
 
 def _contracts(report_file: Path, trail_passed: bool) -> int:
@@ -94,12 +155,13 @@ def _tour(settings: StackSettings, fake: bool, no_traces: bool) -> Report:
         traces = None
         if settings.tempo_url and not no_traces:
             traces = TempoTraceStore(settings.tempo_url, client)
-        runner = HttpAgentRunner(settings.shootout_url, client)
+        runner = HttpAgentRunner(settings.shootout_url, client, settings.run_timeout_seconds())
         tracing = OtelTracing()
         try:
-            result = run_tour(
-                runner, task, tracing=tracing, clock=SystemClock(), traces=traces, sink=sink
-            )
+            with _announcing(settings):
+                result = run_tour(
+                    runner, task, tracing=tracing, clock=SystemClock(), traces=traces, sink=sink
+                )
         finally:
             tracing.shutdown()
         return Report("tour", smoke.checks + result.report.checks)
@@ -118,6 +180,12 @@ def _parser() -> argparse.ArgumentParser:
     tour.add_argument("--fake", action="store_true", help="use in-process fakes")
     tour.add_argument("--no-traces", action="store_true", help="run without Beacon")
     tour.add_argument("--report", help="also write the report as JSON to this file")
+    for verb, what in (("approve", "approve"), ("refuse", "refuse")):
+        decision = commands.add_parser(
+            verb, help=f"{what} a destructive call Countersign is holding (manual mode)"
+        )
+        decision.add_argument("token", help="the token the tour printed (8 characters or more)")
+    commands.add_parser("approvals", help="list destructive calls waiting for approval")
     contracts = commands.add_parser(
         "contracts", help="which PLACEHOLDER assumptions a tour report confirms (Markdown)"
     )

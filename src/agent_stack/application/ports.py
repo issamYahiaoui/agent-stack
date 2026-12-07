@@ -3,6 +3,7 @@
 from contextlib import AbstractContextManager
 from typing import Protocol
 
+from agent_stack.domain.approvals import PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
 from agent_stack.domain.tour import TourTask
@@ -37,4 +38,16 @@ class Clock(Protocol):
 class Tracing(Protocol):
     def root(self, name: str) -> AbstractContextManager[str]:
         """Open the root span of the tour; yields its trace id. Calls inside join it."""
+        ...
+
+
+class Approvals(Protocol):
+    """Countersign's queue of destructive calls waiting for a person."""
+
+    def pending(self) -> tuple[PendingApproval, ...]:
+        """Calls waiting now. Raises ApprovalError when the queue cannot be read."""
+        ...
+
+    def decide(self, token: str, approve: bool) -> PendingApproval:
+        """Approve or refuse the call whose token starts with `token`. Raises ApprovalError."""
         ...

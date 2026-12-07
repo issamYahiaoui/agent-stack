@@ -16,7 +16,7 @@ tour
   PASS  gatekeeper   retriever used as a tool
                      1 call(s) to retrieve, 1 chunk(s) cited
   PASS  countersign  destructive call approved
-                     1 destructive call(s), all approved and verified
+                     1 destructive call(s), all approved and verified by auto (demo policy)
   PASS  tailor       context fitted to budget
                      132 input tokens against a budget of 2048
   PASS  tape         replayed deterministically
