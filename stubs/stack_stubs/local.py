@@ -19,7 +19,7 @@ def _port() -> int:
 
 
 @contextmanager
-def stub_stack() -> Generator[dict[str, str]]:
+def stub_stack(extra_env: dict[str, str] | None = None) -> Generator[dict[str, str]]:
     ports = {role: _port() for role in ROLES}
     urls = {role: f"http://127.0.0.1:{port}" for role, port in ports.items()}
     env = {
@@ -29,6 +29,7 @@ def stub_stack() -> Generator[dict[str, str]]:
         "LEDGER_MCP_URL": f"{urls['ledger']}/mcp",
         "GATEKEEPER_URL": urls["gatekeeper"],
         "LLM_BASE_URL": f"{urls['tape']}/v1",
+        **(extra_env or {}),
     }
     env.pop("OTEL_EXPORTER_OTLP_ENDPOINT", None)
     procs = [
