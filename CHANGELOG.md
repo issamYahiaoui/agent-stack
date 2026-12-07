@@ -1,3 +1,12 @@
+# [0.12.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.11.0...v0.12.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** stack approve, stack refuse and stack approvals ([c138c9e](https://github.com/issamYahiaoui/agent-stack/commit/c138c9ede60d410a02f3aa138be5bf77242c089e))
+* **compose:** choose the Countersign approver with COUNTERSIGN_APPROVER ([7de15a3](https://github.com/issamYahiaoui/agent-stack/commit/7de15a32fe90da3925041a210210bc83a373d941))
+* **stubs:** hold destructive calls for a person with COUNTERSIGN_APPROVER=manual ([1a1b11f](https://github.com/issamYahiaoui/agent-stack/commit/1a1b11f27b2f950a7711844889cdc4730333f3b8))
+
 # [0.11.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.10.0...v0.11.0) (2026-12-06)
 
 
