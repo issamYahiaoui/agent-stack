@@ -5,6 +5,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 
 from agent_stack.application.tour import expected_spans
+from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
 from agent_stack.domain.tour import TourTask
@@ -59,6 +60,28 @@ class FakeTracing:
     def root(self, name: str) -> Generator[str]:
         self.roots += 1
         yield f"{self.roots:032x}"
+
+
+class FakeApprovals:
+    """An approval queue whose contents change on a schedule of polls."""
+
+    def __init__(self, polls: list[tuple[PendingApproval, ...]] | None = None) -> None:
+        self._polls = list(polls or [])
+        self.decisions: list[tuple[str, bool]] = []
+
+    def pending(self) -> tuple[PendingApproval, ...]:
+        if not self._polls:
+            return ()
+        current = self._polls.pop(0)
+        if current and current[0].token == "unreachable":
+            raise ApprovalError("fake queue unreachable")
+        return current
+
+    def decide(self, token: str, approve: bool) -> PendingApproval:
+        self.decisions.append((token, approve))
+        if not token.startswith("abc"):
+            raise ApprovalError(f"no call is waiting for token {token!r}")
+        return PendingApproval("abc" * 4, "forget", {"memory_id": "m-7"})
 
 
 class FakeClock:

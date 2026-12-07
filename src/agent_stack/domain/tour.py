@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import cast
 
 from agent_stack.domain.checks import Check
-from agent_stack.domain.trajectory import StopReason, Trajectory
+from agent_stack.domain.trajectory import Step, StopReason, Trajectory
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,13 +75,16 @@ def _retriever(t: Trajectory, task: TourTask) -> Check:
 
 def _countersigned(t: Trajectory, task: TourTask) -> Check:
     destructive = [s for s in t.steps if s.name in task.destructive_tools]
-    unsigned = [s.name for s in destructive if not _approved(s.result)]
+    unsigned = [_unsigned(s) for s in destructive if not _approved(s.result)]
     ok = bool(destructive) and not unsigned
-    detail = (
-        f"{len(destructive)} destructive call(s), all approved and verified"
-        if ok
-        else f"destructive calls without a verified approval: {unsigned or 'none made'}"
-    )
+    if ok:
+        stamps = (field(s.result, "countersign") for s in destructive)
+        by = ", ".join(sorted({str(field(stamp, "approver")) for stamp in stamps}))
+        detail = f"{len(destructive)} destructive call(s), all approved and verified by {by}"
+    else:
+        detail = "destructive calls without a verified approval: " + (
+            ", ".join(unsigned) or "none made"
+        )
     return Check("countersign", "destructive call approved", ok, detail)
 
 
@@ -112,6 +115,13 @@ def _non_empty(result: object) -> bool:
 def _chunks(result: object) -> list[object]:
     chunks = field(result, "chunks")
     return cast(list[object], chunks) if isinstance(chunks, list) else []
+
+
+def _unsigned(step: Step) -> str:
+    stamp = field(step.result, "countersign")
+    if field(stamp, "status") == "refused":
+        return f"{step.name} (refused: {field(stamp, 'reason') or 'no reason given'})"
+    return step.name
 
 
 def _approved(result: object) -> bool:

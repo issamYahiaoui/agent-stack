@@ -69,6 +69,21 @@ exact arguments, gets an approval (the demo policy approves automatically; in pr
 person does), and checks the signature again before Ledger runs the call. Changing the
 arguments between preview and execution fails the call.
 
+With `COUNTERSIGN_APPROVER=manual` the approval comes from you. The run stops here and the
+tour prints:
+
+```text
+countersign: waiting for approval of forget {"memory_id": "m-7", "reason": "superseded"}
+  approve:  stack approve 3f9c1a7e52d0
+  refuse:   stack refuse 3f9c1a7e52d0
+```
+
+`stack approve` lets the call run and the stamp below says `"approver": "manual (stack
+approve)"`. `stack refuse` (or no answer within `COUNTERSIGN_APPROVAL_TIMEOUT`) stops it before
+Ledger; the step records `"status": "refused"` with the reason, m-7 stays in memory, and the
+countersign check fails: `destructive calls without a verified approval: forget (refused:
+refused with stack refuse)`.
+
 ```json
 {"name": "forget", "arguments": {"memory_id": "m-7", "reason": "superseded"},
  "result": {"forgotten": "m-7", "reason": "superseded",

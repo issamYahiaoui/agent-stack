@@ -3,8 +3,15 @@
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from agent_stack.adapters.contracts import RunRequest, TrajectoryModel
+from agent_stack.adapters.contracts import (
+    ApprovalDecision,
+    ApprovalResult,
+    ApprovalsResponse,
+    RunRequest,
+    TrajectoryModel,
+)
 from agent_stack.adapters.tracing import current_headers
+from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
 from agent_stack.domain.tour import TourTask
@@ -30,9 +37,10 @@ class HttpHealthProbe:
 
 
 class HttpAgentRunner:
-    def __init__(self, base_url: str, client: httpx.Client) -> None:
+    def __init__(self, base_url: str, client: httpx.Client, timeout_seconds: float = 60.0) -> None:
         self._url = base_url.rstrip("/") + "/runs"
         self._client = client
+        self._timeout = timeout_seconds
 
     def run(self, task: TourTask) -> Trajectory:
         body = RunRequest(
@@ -43,7 +51,7 @@ class HttpAgentRunner:
         )
         try:
             response = self._client.post(
-                self._url, json=body.model_dump(), timeout=60.0, headers=current_headers()
+                self._url, json=body.model_dump(), timeout=self._timeout, headers=current_headers()
             )
             response.raise_for_status()
             return TrajectoryModel.model_validate_json(response.content).to_domain()
@@ -54,6 +62,48 @@ class HttpAgentRunner:
                 f"{self._url} broke contract C1: {error.error_count()} "
                 f"error(s), first: {error.errors()[0]['msg']}"
             ) from error
+
+
+class HttpApprovals:
+    """Countersign's approval queue, served by Shootout at /approvals."""
+
+    def __init__(self, base_url: str, client: httpx.Client) -> None:
+        self._url = base_url.rstrip("/") + "/approvals"
+        self._client = client
+
+    def pending(self) -> tuple[PendingApproval, ...]:
+        try:
+            response = self._client.get(self._url, timeout=5.0)
+            response.raise_for_status()
+            body = ApprovalsResponse.model_validate_json(response.content)
+        except (httpx.HTTPError, ValidationError) as error:
+            raise ApprovalError(f"{self._url}: {error}") from error
+        return tuple(PendingApproval(p.token, p.tool, p.arguments, p.seq) for p in body.pending)
+
+    def decide(self, token: str, approve: bool) -> PendingApproval:
+        url = f"{self._url}/{token}"
+        body = ApprovalDecision(approve=approve).model_dump()
+        try:
+            response = self._client.post(url, json=body, timeout=5.0)
+        except httpx.HTTPError as error:
+            raise ApprovalError(f"{url}: {type(error).__name__}") from error
+        if response.status_code != 200:
+            raise ApprovalError(f"{url} -> {response.status_code}: {_detail(response)}")
+        try:
+            decided = ApprovalResult.model_validate_json(response.content)
+        except ValidationError as error:
+            raise ApprovalError(
+                f"{url}: unexpected response, {error.error_count()} error(s)"
+            ) from error
+        return PendingApproval(decided.token, decided.tool, decided.arguments, decided.seq)
+
+
+def _detail(response: httpx.Response) -> str:
+    try:
+        detail = response.json().get("detail")
+    except ValueError:
+        detail = None
+    return str(detail) if detail else response.text[:200]
 
 
 class TempoTraceStore:

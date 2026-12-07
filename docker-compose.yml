@@ -84,7 +84,9 @@ services:
       LEDGER_MCP_URL: http://ledger:8000/mcp
       GATEKEEPER_URL: http://gatekeeper:8000
       COUNTERSIGN_ENABLED: "true"
-      COUNTERSIGN_APPROVER: auto
+      # auto approves every destructive call; manual holds each one for `stack approve <token>`.
+      COUNTERSIGN_APPROVER: ${COUNTERSIGN_APPROVER:-auto}
+      COUNTERSIGN_APPROVAL_TIMEOUT: ${COUNTERSIGN_APPROVAL_TIMEOUT:-300}
       COUNTERSIGN_SECRET: ${COUNTERSIGN_SECRET:-local-demo-secret}
       CONTEXT_FIT_ENABLED: "true"
     ports: ["8000:8000"]
@@ -105,6 +107,8 @@ services:
       STACK_TRAJECTORIES_DIR: /work/out/trajectories
       STACK_REPORT_FILE: /work/out/tour.json
       STACK_WAIT_SECONDS: "120"
+      STACK_COUNTERSIGN_APPROVER: ${COUNTERSIGN_APPROVER:-auto}
+      STACK_APPROVAL_TIMEOUT_SECONDS: ${COUNTERSIGN_APPROVAL_TIMEOUT:-300}
     volumes: ["trajectories:/work/out/trajectories"]
     command: ["tour"]
 

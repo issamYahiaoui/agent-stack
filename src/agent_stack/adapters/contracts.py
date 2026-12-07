@@ -115,3 +115,27 @@ class RetrieveRequest(BaseModel):
 
 class RetrieveResponse(BaseModel):
     chunks: list[Chunk]
+
+
+class PendingApprovalModel(BaseModel):
+    seq: int = Field(default=0, ge=0)
+    token: str = Field(min_length=1)
+    tool: str
+    arguments: dict[str, Any] = Field(default_factory=dict[str, Any])
+
+
+class ApprovalsResponse(BaseModel):
+    """Body of GET /approvals on Shootout. PLACEHOLDER until the sibling publishes its API."""
+
+    approver: str
+    pending: list[PendingApprovalModel]
+
+
+class ApprovalDecision(BaseModel):
+    """Body of POST /approvals/{token} on Shootout. PLACEHOLDER, like the endpoint."""
+
+    approve: bool
+
+
+class ApprovalResult(PendingApprovalModel):
+    decision: Literal["approved", "refused"]

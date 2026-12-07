@@ -16,7 +16,13 @@ from fastapi import FastAPI, HTTPException, Request
 from mcp import Client
 from opentelemetry.trace import SpanKind
 
-from agent_stack.adapters.contracts import RunRequest
+from agent_stack.adapters.contracts import ApprovalDecision, RunRequest
+from stack_stubs.approvals import (
+    AmbiguousTokenError,
+    ManualApprover,
+    UnknownTokenError,
+    approver_from,
+)
 from stack_stubs.countersign import Countersign, NotApprovedError
 from stack_stubs.tailor import fit
 from stack_stubs.telemetry import outgoing_headers, server_span, tracer
@@ -31,6 +37,8 @@ class Settings:
     llm_base_url: str
     llm_api_key: str
     model: str
+    approver: str = "auto"
+    approval_timeout_seconds: float = 300.0
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -40,6 +48,8 @@ class Settings:
             llm_base_url=os.environ.get("LLM_BASE_URL", "http://tape:8080/v1"),
             llm_api_key=os.environ.get("LLM_API_KEY", "replay"),
             model=os.environ.get("LLM_MODEL", "tour-model"),
+            approver=os.environ.get("COUNTERSIGN_APPROVER", "auto"),
+            approval_timeout_seconds=float(os.environ.get("COUNTERSIGN_APPROVAL_TIMEOUT", "300")),
         )
 
 
@@ -62,7 +72,10 @@ class Recorder:
         ):
             try:
                 result = await call()
-            except (NotApprovedError, httpx.HTTPError) as exc:
+            except NotApprovedError as exc:
+                error = str(exc)
+                result = {"countersign": exc.stamp} if exc.stamp else {}
+            except httpx.HTTPError as exc:
                 error = str(exc)
         self.steps.append(
             {
@@ -165,15 +178,32 @@ async def _chat(
 def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="shootout (stub)")
     config = settings or Settings.from_env()
+    approver = approver_from(config.approver, config.approval_timeout_seconds)
     countersign = Countersign(
         secret=os.environ.get("COUNTERSIGN_SECRET", "stub-secret").encode(),
-        approve=lambda _preview: os.environ.get("COUNTERSIGN_APPROVER", "auto") == "auto",
-        approver="auto (demo policy)",
+        approver=approver,
     )
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/approvals")
+    def approvals() -> dict[str, Any]:
+        """Destructive calls waiting for a person (always empty with the auto approver)."""
+        pending = approver.pending() if isinstance(approver, ManualApprover) else []
+        return {"approver": approver.name, "pending": pending}
+
+    @app.post("/approvals/{token}")
+    def decide(token: str, body: ApprovalDecision) -> dict[str, Any]:
+        if not isinstance(approver, ManualApprover):
+            raise HTTPException(409, "COUNTERSIGN_APPROVER is auto: nothing waits for a person")
+        try:
+            return approver.resolve(token, body.approve)
+        except UnknownTokenError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except AmbiguousTokenError as exc:
+            raise HTTPException(409, str(exc)) from exc
 
     @app.post("/runs")
     async def runs(body: RunRequest, request: Request) -> dict[str, Any]:

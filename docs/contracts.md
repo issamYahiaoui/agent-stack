@@ -18,7 +18,7 @@ any image falls back to `latest`.
 | Tape | `ghcr.io/issamyahiaoui/llm-replay-proxy:0.7.1` | 8080 | `GET /healthz` | `POST /v1/chat/completions` (OpenAI-compatible, C4) |
 | Ledger | `ghcr.io/issamyahiaoui/agent-memory-ledger:0.4.1` | 8000 | `GET /healthz` | MCP at `/mcp` (streamable HTTP): tools `recall(query)`, `forget(memory_id, reason)` |
 | Gatekeeper | `ghcr.io/issamyahiaoui/rag-pr-gate:0.4.0` | 8000 | `GET /healthz` | `POST /retrieve {query, k}` returns `{chunks: [{id, text, source, score}]}` |
-| Shootout | `ghcr.io/issamyahiaoui/agent-harness-shootout:0.7.0` | 8000 | `GET /healthz` | `POST /runs {task_id, harness, prompt, context_budget}` returns a C1 trajectory |
+| Shootout | `ghcr.io/issamyahiaoui/agent-harness-shootout:0.7.0` | 8000 | `GET /healthz` | `POST /runs {task_id, harness, prompt, context_budget}` returns a C1 trajectory; with `COUNTERSIGN_APPROVER=manual`, `GET /approvals` lists held calls `{approver, pending: [{seq, token, tool, arguments}]}` and `POST /approvals/{token} {approve}` decides one |
 | Trail | `ghcr.io/issamyahiaoui/agent-trajectory-evals:0.4.1` | none | none | one-shot: `run /trajectories`, exit code 0 when every trajectory passes |
 | Beacon | `ghcr.io/issamyahiaoui/agent-observability-grafana:0.3.0` | 3000, 3200, 4318 | `GET /api/health` | OTLP/HTTP on 4318; Tempo API `GET /api/v2/traces/{id}` on 3200 |
 
@@ -58,13 +58,14 @@ keeps this table and that file in step.
 | Tape | `TAPE_MODE=replay`, `TAPE_CASSETTE=/cassettes/tour.json` |
 | Ledger | `DATABASE_URL` (Postgres), `LLM_BASE_URL`, `LLM_API_KEY` |
 | Gatekeeper | `QDRANT_URL`, `LLM_BASE_URL`, `LLM_API_KEY` |
-| Shootout | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LEDGER_MCP_URL`, `GATEKEEPER_URL`, `COUNTERSIGN_ENABLED`, `COUNTERSIGN_APPROVER`, `COUNTERSIGN_SECRET`, `CONTEXT_FIT_ENABLED` |
+| Shootout | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LEDGER_MCP_URL`, `GATEKEEPER_URL`, `COUNTERSIGN_ENABLED`, `COUNTERSIGN_APPROVER` (`auto` or `manual`), `COUNTERSIGN_APPROVAL_TIMEOUT`, `COUNTERSIGN_SECRET`, `CONTEXT_FIT_ENABLED` |
 
 ## What the checks assume about the trajectory (PLACEHOLDER)
 
 - The memory tool is named `recall`, the retriever tool `retrieve`, the destructive tool `forget`.
 - A destructive step's `result` carries `countersign: {status: "approved", verified: true}`.
-  C1 has no field for approvals, so this lives in the step result until C1 gets one.
+  C1 has no field for approvals, so this lives in the step result until C1 gets one. A refused
+  call carries `countersign: {status: "refused", verified: false, reason}` and an `error`.
 - `usage.input_tokens` is the fitted prompt size, which is how Tailor's work is checked.
 - Shootout continues the caller's W3C trace context, so the run lands in the caller's trace.
 

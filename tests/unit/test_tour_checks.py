@@ -72,3 +72,19 @@ def test_replay_fails_when_the_answer_changes() -> None:
     check = check_replay(first, second)
     assert not check.passed
     assert check.component == "tape"
+
+
+def test_a_refused_destructive_call_fails_countersign_and_says_why() -> None:
+    t = tour_trajectory(TASK, "r1")
+    stamp = {"countersign": {"status": "refused", "verified": False, "reason": "refused by Ada"}}
+    steps = tuple(replace(s, result=stamp) if s.name == "forget" else s for s in t.steps)
+    check = next(c for c in check_tour(replace(t, steps=steps), TASK) if not c.passed)
+    assert check.component == "countersign"
+    assert check.detail.endswith("forget (refused: refused by Ada)")
+
+
+def test_the_countersign_check_names_the_approver() -> None:
+    check = next(
+        c for c in check_tour(tour_trajectory(TASK, "r1"), TASK) if c.component == "countersign"
+    )
+    assert check.detail.endswith("verified by fake")

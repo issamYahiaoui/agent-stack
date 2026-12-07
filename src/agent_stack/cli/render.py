@@ -1,5 +1,6 @@
 """Plain terminal and Markdown renderings of reports and the component table."""
 
+from agent_stack.domain.approvals import PendingApproval
 from agent_stack.domain.assumptions import Verdict
 from agent_stack.domain.checks import Report
 from agent_stack.domain.components import SERIES, Component, Role
@@ -69,3 +70,14 @@ def _markdown_row(c: Component) -> str:
 
 def _paint(text: str, code: str, color: bool) -> str:
     return f"\033[{code}m{text}\033[0m" if color else text
+
+
+def pending_text(pending: PendingApproval) -> str:
+    """What a person needs to decide on a held call, and the two commands to do it."""
+    return "\n".join(
+        (
+            f"countersign: waiting for approval of {pending.describe()}",
+            f"  approve:  stack approve {pending.short_token}",
+            f"  refuse:   stack refuse {pending.short_token}",
+        )
+    )
