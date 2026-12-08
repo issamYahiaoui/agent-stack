@@ -1,0 +1,4 @@
+evals
+  PASS  trail  evaluation events in Beacon
+               6 events for commit f2c539eba1c9, score 1.00
+1/1 checks passed

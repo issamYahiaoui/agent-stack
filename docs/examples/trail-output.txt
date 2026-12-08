@@ -5,3 +5,4 @@
   PASS  stack-tour.json  destructive calls approved
   PASS  stack-tour.json  at most 6 steps
 trail: 1/1 trajectories passed, score 1.00
+trail: sent 6 gen_ai.evaluation.result events for commit f2c539eba1c9
