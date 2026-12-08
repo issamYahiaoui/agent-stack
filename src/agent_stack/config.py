@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,10 @@ class StackSettings(BaseSettings):
     countersign_approver: Literal["auto", "manual"] = "auto"
     """`manual`: the tour waits while Countersign holds a destructive call for `stack approve`."""
     approval_timeout_seconds: float = Field(default=300.0, gt=0)
+    git_commit: str = Field(
+        default="unknown", validation_alias=AliasChoices("STACK_GIT_COMMIT", "GIT_COMMIT")
+    )
+    """The commit Trail's evaluation events carry, which `stack evals` looks for."""
 
     def run_timeout_seconds(self) -> float:
         """How long one run may take: in manual mode it includes waiting for a person."""

@@ -38,9 +38,19 @@ def test_tour_report_feeds_contracts(tmp_path: Path, capsys: pytest.CaptureFixtu
     assert main(["--no-color", "tour", "--fake", "--report", str(report)]) == 0
     assert json.loads(report.read_text())["passed"] is True
     capsys.readouterr()
-    assert main(["contracts", str(report), "--trail-passed"]) == 0
+    assert main(["contracts", str(report), "--trail-passed", "--evals-passed"]) == 0
     out = capsys.readouterr().out
-    assert "13/13 tour checks passed; 15/15 PLACEHOLDER assumptions confirmed." in out
+    assert "13/13 tour checks passed; 16/16 PLACEHOLDER assumptions confirmed." in out
+
+
+def test_contracts_without_evals_leaves_trail_events_unconfirmed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = tmp_path / "tour.json"
+    main(["--no-color", "tour", "--fake", "--report", str(report)])
+    capsys.readouterr()
+    assert main(["contracts", str(report), "--trail-passed"]) == 0
+    assert "15/16 PLACEHOLDER assumptions confirmed." in capsys.readouterr().out
 
 
 def test_contracts_fails_without_trail(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

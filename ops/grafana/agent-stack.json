@@ -24,7 +24,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Each row below is one span the tour request produced. `invoke_agent` comes from Shootout, `execute_tool` from each tool call (Ledger over MCP, Gatekeeper, the Countersign-approved `forget`), `chat` from the LLM call through Tape. Run `make tour` and refresh. See `docs/tour.md`."
+        "content": "Each row below is one span the tour request produced. `invoke_agent` comes from Shootout, `execute_tool` from each tool call (Ledger over MCP, Gatekeeper, the Countersign-approved `forget`), `chat` from the LLM call through Tape. Run `make tour` and refresh. See `docs/tour.md`. The last two panels are Trail's `gen_ai.evaluation.result` events, one per assertion, with the commit each run evaluated."
       }
     },
     {
@@ -111,6 +111,88 @@
           "limit": 20,
           "tableType": "spans",
           "spss": 10
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Trail score over time, by commit (gen_ai.evaluation.result)",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 8,
+            "showPoints": "always"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "range",
+          "legendFormat": "{{vcs_ref_head_revision}}",
+          "expr": "avg by (vcs_ref_head_revision) (avg_over_time({service_name=\"trail\"} | gen_ai_evaluation_name != \"\" | keep vcs_ref_head_revision, gen_ai_evaluation_score_value | unwrap gen_ai_evaluation_score_value [$__auto]))"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Evaluation results, one event per assertion",
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "range",
+          "expr": "{service_name=\"trail\"} | gen_ai_evaluation_name != \"\""
         }
       ]
     }

@@ -85,6 +85,7 @@ flowchart LR
   STACK -- "trajectory file" --> TRAIL[Trail]
   SHOOT & LEDGER & GATE & TAPE & STACK -. "OTLP (C5)" .-> BEACON[Beacon<br/>Tempo + Grafana]
   STACK -- "GET /api/v2/traces/id" --> BEACON
+  TRAIL -. "gen_ai.evaluation.result events" .-> BEACON
 ```
 
 1. `docker compose up` starts every service. The `stack` service waits until each health endpoint answers.
@@ -92,6 +93,7 @@ flowchart LR
 3. It validates both responses against contract C1 and checks each component's part: memory recalled over MCP, a retrieved chunk cited, every destructive call approved and verified, the prompt within budget, the two runs identical.
 4. It reads the trace back from Beacon's Tempo and checks for the GenAI spans.
 5. It writes the trajectory to a shared volume; the `trail` job scores it, and compose exits with Trail's exit code.
+6. Trail sends one `gen_ai.evaluation.result` event per assertion to Beacon, tagged with the git commit. The dashboard plots the score per commit over time, and `make evals` checks that the events arrived.
 
 The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](docs/tour.md).
 
@@ -115,6 +117,7 @@ The tour prints the held call and both commands, with the token. It sends its re
 - **Generated numbers** ([ADR 5](docs/adr/0005-generated-numbers.md)). The table renders from committed JSON; CI fails when they disagree.
 - **Pinned images** ([ADR 6](docs/adr/0006-pinned-images.md)). Each sibling runs at a released `0.x.y` tag, so a stack that passed once passes again; the price is a manual bump, in three files that a test keeps in step.
 - **A person can approve the destructive call** ([ADR 7](docs/adr/0007-manual-approval.md)). With `COUNTERSIGN_APPROVER=manual` the tour pauses on `forget` until `stack approve <token>` or `stack refuse <token>`; a refusal fails the countersign check. The default stays `auto` so CI and `make up-stubs` need nobody at the keyboard.
+- **The score as evaluation events** ([ADR 8](docs/adr/0008-evaluation-events.md)). Trail's result lands in Beacon beside the traces, one event per assertion with the commit attached, so the dashboard shows quality over time. The price is one more Loki query to keep in step with the attribute names, which a test does.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
@@ -143,6 +146,7 @@ uv sync                 # Python 3.12, dev tools included
 make lint typecheck test
 make dev                # the stubs as local processes; then `make tour` in another shell
 make bench stats        # regenerate the numbers above
+make up-stubs evals     # the stack with stubs, then Trail's evaluation events read back from Beacon
 make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
 make site links browser # the Cloudflare site, its playground links, and the index page in Chromium
 ```

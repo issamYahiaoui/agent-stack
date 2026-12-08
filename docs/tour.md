@@ -150,6 +150,31 @@ lists runs, tool calls and LLM calls by those names, with token counts from the
   PASS  stack-tour.json  destructive calls approved
   PASS  stack-tour.json  at most 6 steps
 trail: 1/1 trajectories passed, score 1.00
+trail: sent 6 gen_ai.evaluation.result events for commit f2c539eba1c9
 ```
 
 `docker compose up` exits with Trail's exit code, so the whole tour is one pass or fail.
+
+## 10. Beacon: the score over time
+
+Trail also sends each assertion to Beacon as an OpenTelemetry `gen_ai.evaluation.result` event,
+with the score (1 or 0), a `pass` or `fail` label and the commit it ran on
+(`vcs.ref.head.revision`, from `GIT_COMMIT`). The last two dashboard panels read them from
+Loki: the mean score per commit over time, and the events themselves. Here are three runs of
+the same commit:
+
+![Trail's score per commit over time in Grafana](screenshots/scores.png)
+
+Compose stops Beacon when Trail exits, so to check from the terminal, start it again and read
+the events back:
+
+```bash
+make evals    # docker compose start beacon, then `stack evals` for this commit
+```
+
+```text
+evals
+  PASS  trail  evaluation events in Beacon
+               6 events for commit f2c539eba1c9, score 1.00
+1/1 checks passed
+```

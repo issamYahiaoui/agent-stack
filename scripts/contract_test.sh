@@ -24,8 +24,13 @@ if [ -z "$stack_container" ] || ! docker cp "$stack_container:/work/out/tour.jso
   exit 1
 fi
 
+# Trail's gen_ai.evaluation.result events for this commit, read back from Beacon.
+make evals
+evals_exit=$?
+
 args=()
 [ "$trail_exit" -eq 0 ] && args+=(--trail-passed)
+[ "$evals_exit" -eq 0 ] && args+=(--evals-passed)
 uv run stack contracts "$out/tour.json" "${args[@]}" > "$out/contracts.md"
 result=$?
 cat "$out/contracts.md"

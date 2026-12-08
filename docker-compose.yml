@@ -109,6 +109,7 @@ services:
       STACK_WAIT_SECONDS: "120"
       STACK_COUNTERSIGN_APPROVER: ${COUNTERSIGN_APPROVER:-auto}
       STACK_APPROVAL_TIMEOUT_SECONDS: ${COUNTERSIGN_APPROVAL_TIMEOUT:-300}
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
     volumes: ["trajectories:/work/out/trajectories"]
     command: ["tour"]
 
@@ -119,6 +120,8 @@ services:
     environment:
       <<: *otel
       OTEL_SERVICE_NAME: trail
+      # Sent with each gen_ai.evaluation.result event, so Beacon shows the score per commit.
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
     volumes: ["trajectories:/trajectories"]
     command: ["run", "/trajectories"]
 

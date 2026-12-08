@@ -1,4 +1,6 @@
-"""HTTP adapters: health probes, the Shootout runner and the Beacon trace store."""
+"""HTTP adapters: health probes, the Shootout runner, and Beacon's traces and evaluations."""
+
+import json
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -14,6 +16,7 @@ from agent_stack.adapters.tracing import current_headers
 from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
+from agent_stack.domain.evaluations import EvaluationResult
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Trajectory
 
@@ -155,3 +158,81 @@ class TempoTrace(BaseModel):
             for scope in resource.scope_spans
             for span in scope.spans
         )
+
+
+class LokiEvaluationStore:
+    """Trail's `gen_ai.evaluation.result` events, read from Loki through Beacon's Grafana.
+
+    Loki keeps OTLP log attributes as structured metadata, with dots turned into underscores.
+    """
+
+    def __init__(self, beacon_url: str, client: httpx.Client, since: str = "24h") -> None:
+        self._url = (
+            beacon_url.rstrip("/") + "/api/datasources/proxy/uid/loki/loki/api/v1/query_range"
+        )
+        self._client = client
+        self._since = since
+
+    def results(self, commit: str) -> tuple[EvaluationResult, ...]:
+        query = (
+            '{service_name="trail"} | gen_ai_evaluation_name != "" '
+            f"| vcs_ref_head_revision = {json.dumps(commit)}"
+        )
+        params = {"query": query, "since": self._since, "limit": "1000", "direction": "backward"}
+        try:
+            response = self._client.get(self._url, params=params, timeout=5.0)
+        except httpx.HTTPError:
+            return ()
+        if response.status_code != 200:
+            return ()
+        try:
+            streams = LokiStreams.model_validate_json(response.content).data.result
+        except ValidationError:
+            return ()
+        return _latest_run(streams)
+
+
+def _latest_run(streams: "list[_LokiStream]") -> tuple[EvaluationResult, ...]:
+    """Only the events of the newest Trail run: a commit can be evaluated more than once."""
+    if not streams:
+        return ()
+    newest = max(streams, key=lambda s: s.newest()).stream.service_instance_id
+    return tuple(
+        s.stream.to_domain()
+        for s in sorted(streams, key=lambda s: s.newest(), reverse=True)
+        if s.stream.service_instance_id == newest
+    )
+
+
+class _LokiLabels(BaseModel):
+    gen_ai_evaluation_name: str
+    gen_ai_evaluation_score_value: float
+    gen_ai_evaluation_score_label: str = ""
+    vcs_ref_head_revision: str = "unknown"
+    service_instance_id: str = ""
+
+    def to_domain(self) -> EvaluationResult:
+        return EvaluationResult(
+            name=self.gen_ai_evaluation_name,
+            score=self.gen_ai_evaluation_score_value,
+            label=self.gen_ai_evaluation_score_label,
+            commit=self.vcs_ref_head_revision,
+        )
+
+
+class _LokiStream(BaseModel):
+    stream: _LokiLabels
+    values: list[tuple[str, str]] = Field(default_factory=list[tuple[str, str]])
+
+    def newest(self) -> int:
+        return max((int(ts) for ts, _ in self.values), default=0)
+
+
+class _LokiData(BaseModel):
+    result: list[_LokiStream] = Field(default_factory=list[_LokiStream])
+
+
+class LokiStreams(BaseModel):
+    """The part of Loki's query_range response for a log query that the check reads."""
+
+    data: _LokiData = Field(default_factory=_LokiData)
