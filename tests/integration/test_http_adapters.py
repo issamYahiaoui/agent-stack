@@ -5,7 +5,12 @@ import pytest
 
 from agent_stack.adapters.contracts import TrajectoryModel
 from agent_stack.adapters.fakes import tour_trajectory
-from agent_stack.adapters.http import HttpAgentRunner, HttpHealthProbe, TempoTraceStore
+from agent_stack.adapters.http import (
+    HttpAgentRunner,
+    HttpHealthProbe,
+    LokiEvaluationStore,
+    TempoTraceStore,
+)
 from agent_stack.adapters.tracing import OtelTracing
 from agent_stack.domain.components import by_key
 from agent_stack.domain.tour import TourTask
@@ -92,3 +97,73 @@ def test_tempo_store_reads_span_names() -> None:
 def test_tempo_store_returns_none_until_the_trace_exists(response: httpx.Response) -> None:
     store = TempoTraceStore("http://b", _client(httpx.MockTransport(lambda r: response)))
     assert store.span_names("abc") is None
+
+
+def _loki_stream(name: str, label: str, instance: str, ts: int) -> dict[str, object]:
+    return {
+        "stream": {
+            "gen_ai_evaluation_name": name,
+            "gen_ai_evaluation_score_value": "1" if label == "pass" else "0",
+            "gen_ai_evaluation_score_label": label,
+            "vcs_ref_head_revision": "abc123",
+            "service_instance_id": instance,
+            "service_name": "trail",
+        },
+        "values": [[str(ts), f"{name}: {label}"]],
+    }
+
+
+def test_loki_store_reads_the_newest_trail_run_for_the_commit() -> None:
+    seen: list[httpx.Request] = []
+    body = {
+        "status": "success",
+        "data": {
+            "resultType": "streams",
+            "result": [
+                _loki_stream("completed", "fail", "old-run", 100),
+                _loki_stream("completed", "pass", "new-run", 300),
+                _loki_stream("cited", "pass", "new-run", 200),
+            ],
+        },
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=body)
+
+    store = LokiEvaluationStore("http://beacon:3000/", _client(httpx.MockTransport(handler)))
+    results = store.results("abc123")
+    assert [(r.name, r.score, r.label, r.commit) for r in results] == [
+        ("completed", 1.0, "pass", "abc123"),
+        ("cited", 1.0, "pass", "abc123"),
+    ]
+    url = seen[0].url
+    assert url.path == "/api/datasources/proxy/uid/loki/loki/api/v1/query_range"
+    assert url.params["query"] == (
+        '{service_name="trail"} | gen_ai_evaluation_name != "" | vcs_ref_head_revision = "abc123"'
+    )
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(502),
+        httpx.Response(200, json={"data": {"result": [{"stream": {}}]}}),
+        httpx.Response(200, json={"data": {"result": []}}),
+    ],
+)
+def test_loki_store_returns_nothing_until_the_events_are_readable(
+    response: httpx.Response,
+) -> None:
+    store = LokiEvaluationStore(
+        "http://beacon:3000", _client(httpx.MockTransport(lambda r: response))
+    )
+    assert store.results("abc123") == ()
+
+
+def test_loki_store_turns_connection_errors_into_nothing_yet() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    store = LokiEvaluationStore("http://beacon:3000", _client(httpx.MockTransport(refuse)))
+    assert store.results("abc123") == ()

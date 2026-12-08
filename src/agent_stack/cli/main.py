@@ -13,6 +13,7 @@ from agent_stack.adapters.clock import SystemClock
 from agent_stack.adapters.fakes import (
     FakeAgentRunner,
     FakeClock,
+    FakeEvaluationStore,
     FakeProbe,
     FakeTraceStore,
     FakeTracing,
@@ -22,10 +23,12 @@ from agent_stack.adapters.http import (
     HttpAgentRunner,
     HttpApprovals,
     HttpHealthProbe,
+    LokiEvaluationStore,
     TempoTraceStore,
 )
 from agent_stack.adapters.tracing import OtelTracing
 from agent_stack.application.approvals import announce_pending, decide
+from agent_stack.application.evaluations import check_evaluations
 from agent_stack.application.smoke import run_smoke
 from agent_stack.application.tour import run_tour
 from agent_stack.cli.render import (
@@ -50,8 +53,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(components_markdown() if args.markdown else components_text())
         return 0
     if args.command == "contracts":
-        return _contracts(Path(args.report), args.trail_passed)
+        return _contracts(Path(args.report), args.trail_passed, args.evals_passed)
     settings = StackSettings()
+    if args.command == "evals":
+        report = _evals(settings, args.commit or settings.git_commit, args.fake)
+        print(report_text(report, color))
+        return 0 if report.passed else 1
     if args.command in ("approve", "refuse"):
         return _decide(settings, args.token, approve=args.command == "approve", color=color)
     if args.command == "approvals":
@@ -114,10 +121,18 @@ def _announcing(settings: StackSettings) -> Generator[None]:
         watcher.join(timeout=5)
 
 
-def _contracts(report_file: Path, trail_passed: bool) -> int:
+def _contracts(report_file: Path, trail_passed: bool, evals_passed: bool) -> int:
     report = read_report(report_file)
-    print(verdicts_markdown(report, verdicts(report, trail_passed)))
+    print(verdicts_markdown(report, verdicts(report, trail_passed, evals_passed)))
     return 0 if report.passed and trail_passed else 1
+
+
+def _evals(settings: StackSettings, commit: str, fake: bool) -> Report:
+    if fake:
+        return check_evaluations(FakeEvaluationStore(commit), commit, FakeClock())
+    with httpx.Client() as client:
+        store = LokiEvaluationStore(settings.beacon_url, client)
+        return check_evaluations(store, commit, SystemClock(), settings.wait_seconds)
 
 
 def _smoke(settings: StackSettings, fake: bool) -> Report:
@@ -193,6 +208,14 @@ def _parser() -> argparse.ArgumentParser:
     contracts.add_argument(
         "--trail-passed", action="store_true", help="Trail exited 0 on the tour's trajectory"
     )
+    contracts.add_argument(
+        "--evals-passed", action="store_true", help="`stack evals` passed after the run"
+    )
+    evals = commands.add_parser(
+        "evals", help="check Trail's gen_ai.evaluation.result events reached Beacon"
+    )
+    evals.add_argument("--commit", help="the commit to look for (default: GIT_COMMIT)")
+    evals.add_argument("--fake", action="store_true", help="use an in-process fake")
     return parser
 
 

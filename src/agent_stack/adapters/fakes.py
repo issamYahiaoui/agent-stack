@@ -8,6 +8,7 @@ from agent_stack.application.tour import expected_spans
 from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
+from agent_stack.domain.evaluations import EvaluationResult
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Step, StopReason, Trajectory, Usage
 
@@ -93,6 +94,28 @@ class FakeClock:
 
     def sleep(self, seconds: float) -> None:
         self.t += seconds
+
+
+class FakeEvaluationStore:
+    """Holds the events of one Trail run; `stored_after` polls return nothing first."""
+
+    ASSERTIONS = ("completed", "no tool errors", "answer cites a retrieved source")
+
+    def __init__(self, commit: str, failed: frozenset[str] = frozenset(), stored_after: int = 0):
+        self._events = tuple(
+            EvaluationResult(
+                name, 0.0 if name in failed else 1.0, "fail" if name in failed else "pass", commit
+            )
+            for name in self.ASSERTIONS
+        )
+        self._stored_after = stored_after
+        self.polls = 0
+
+    def results(self, commit: str) -> tuple[EvaluationResult, ...]:
+        self.polls += 1
+        if self.polls <= self._stored_after:
+            return ()
+        return tuple(e for e in self._events if e.commit == commit)
 
 
 class MemorySink:

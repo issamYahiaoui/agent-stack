@@ -11,6 +11,9 @@ from agent_stack.domain.checks import Report
 TRAIL_EXIT = ("trail", "exit code 0")
 """Not a tour check: Trail runs after the tour, so its exit code is passed in separately."""
 
+TRAIL_EVENTS = ("trail", "evaluation events in Beacon")
+"""Not a tour check either: `stack evals` reads them after Trail has run."""
+
 
 @dataclass(frozen=True, slots=True)
 class Assumption:
@@ -97,6 +100,12 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         "Trail runs once as `run /trajectories` and exits 0 when every trajectory passes",
         (TRAIL_EXIT,),
     ),
+    Assumption(
+        "trail-events",
+        "Trail sends one `gen_ai.evaluation.result` event per assertion over OTLP, with the "
+        "commit from `GIT_COMMIT` as `vcs.ref.head.revision`; Beacon keeps them in Loki",
+        (TRAIL_EVENTS,),
+    ),
 )
 
 
@@ -106,9 +115,11 @@ class Verdict:
     confirmed: bool
 
 
-def verdicts(report: Report, trail_passed: bool) -> tuple[Verdict, ...]:
+def verdicts(report: Report, trail_passed: bool, evals_passed: bool = False) -> tuple[Verdict, ...]:
     """Each assumption is confirmed when every check it names is present and passed."""
     passed = {(c.component, c.name) for c in report.checks if c.passed}
     if trail_passed:
         passed.add(TRAIL_EXIT)
+    if evals_passed:
+        passed.add(TRAIL_EVENTS)
     return tuple(Verdict(a, all(k in passed for k in a.confirmed_by)) for a in ASSUMPTIONS)

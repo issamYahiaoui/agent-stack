@@ -6,6 +6,7 @@ from typing import Protocol
 from agent_stack.domain.approvals import PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
+from agent_stack.domain.evaluations import EvaluationResult
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Trajectory
 
@@ -50,4 +51,10 @@ class Approvals(Protocol):
 
     def decide(self, token: str, approve: bool) -> PendingApproval:
         """Approve or refuse the call whose token starts with `token`. Raises ApprovalError."""
+        ...
+
+
+class EvaluationStore(Protocol):
+    def results(self, commit: str) -> tuple[EvaluationResult, ...]:
+        """Trail's evaluation events for a commit, newest first; empty while none are stored."""
         ...
