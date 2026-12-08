@@ -56,6 +56,8 @@ jobs:
         run: docker compose config --quiet
       - name: docker compose up with the stubs; exits with Trail's result
         run: make up-stubs
+      - name: Trail's evaluation events reached Beacon, tagged with this commit
+        run: make evals
       - name: Logs
         if: failure()
         run: docker compose -f docker-compose.yml -f compose.stubs.yml logs --no-color
