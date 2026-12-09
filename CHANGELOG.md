@@ -1,3 +1,19 @@
+# [0.13.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.12.0...v0.13.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **cli:** show Shootout's reason when a run is refused ([e6c6975](https://github.com/issamYahiaoui/agent-stack/commit/e6c6975ab43454759191ec71dd9a2993cd9b12b0))
+* **make:** keep Beacon up until Trail has sent its evaluation events ([ac49874](https://github.com/issamYahiaoui/agent-stack/commit/ac498740cd9f7e993e4ca933dd99c3f5c4f5a2f3))
+
+
+### Features
+
+* **cli:** stack evals checks Trail's evaluation events reached Beacon ([89efb49](https://github.com/issamYahiaoui/agent-stack/commit/89efb4932be0b5a8b76a2ff4411805a825d9f840))
+* **cli:** stack tour --harness runs the tour through each harness side by side ([701a773](https://github.com/issamYahiaoui/agent-stack/commit/701a7731eff0c36b2ba3549691f857ac175e1080))
+* **stubs:** Shootout stub knows its harness names and refuses others ([0d57ba3](https://github.com/issamYahiaoui/agent-stack/commit/0d57ba36dc39b675cdea912ce1de5b9e6f240ad7))
+* **trail:** send one gen_ai.evaluation.result event per assertion to Beacon ([c90dab0](https://github.com/issamYahiaoui/agent-stack/commit/c90dab09549ee9b8849c823e97125d8bfb8b1da3))
+
 # [0.12.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.11.0...v0.12.0) (2026-12-07)
 
 
