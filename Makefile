@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs evals contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
+.PHONY: dev up up-stubs compare evals contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -23,6 +23,11 @@ up:             ## the real stack: published sibling images (placeholders, see d
 
 up-stubs:       ## the same stack with the contract stubs in place of the siblings
 	$(call run_stack,$(STUBS),--build)
+
+HARNESSES ?= baseline pydantic-ai
+
+compare:        ## after `make up` or `make up-stubs`: the tour through each of HARNESSES, side by side
+	docker compose run --rm --no-deps stack tour $(foreach h,$(HARNESSES),--harness $(h))
 
 evals:          ## after `make up` or `make up-stubs`: Trail's evaluation events are in Beacon
 	docker compose run --rm --no-deps -e STACK_WAIT_SECONDS=60 stack evals
