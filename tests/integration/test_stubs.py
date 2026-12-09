@@ -191,6 +191,19 @@ def test_shootout_approvals_endpoints() -> None:
     assert auto.post("/approvals/abcdef0011", json={"approve": True}).status_code == 409
 
 
+@pytest.mark.parametrize("harness", ["nope", "Baseline", ""])
+def test_shootout_refuses_a_harness_it_does_not_know(harness: str) -> None:
+    client = TestClient(shootout.create_app(shootout.Settings("a", "b", "c", "d", "e")))
+    body = {"task_id": "t", "harness": harness, "prompt": "p", "context_budget": 10}
+    response = client.post("/runs", json=body)
+    assert response.status_code == 422
+    assert "pydantic-ai" in response.json()["detail"]
+
+
+def test_shootout_knows_baseline_and_a_second_harness() -> None:
+    assert {"baseline", "pydantic-ai"} <= set(shootout.HARNESSES)
+
+
 def test_tailor_removes_whole_records_lowest_ranked_first() -> None:
     records = [{"id": f"r{i}", "text": "x" * 200} for i in range(5)]
     fitted = tailor.fit("sys", "question", records, budget=150)

@@ -70,6 +70,9 @@ keeps this table and that file in step.
   call carries `countersign: {status: "refused", verified: false, reason}` and an `error`.
 - `usage.input_tokens` is the fitted prompt size, which is how Tailor's work is checked.
 - Shootout continues the caller's W3C trace context, so the run lands in the caller's trace.
+- Shootout's `POST /runs` accepts the harness names `baseline`, `pydantic-ai`, `langgraph`,
+  `openai-agents` and `claude-agent-sdk`, and answers 422 for any other. `make compare` uses the
+  first two. The cassette holds the LLM requests of `baseline` only.
 
 These names are in [`src/agent_stack/domain/tour.py`](../src/agent_stack/domain/tour.py)
 (`TourTask`) and can be changed in one place.

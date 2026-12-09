@@ -58,6 +58,11 @@ class HttpAgentRunner:
             )
             response.raise_for_status()
             return TrajectoryModel.model_validate_json(response.content).to_domain()
+        except httpx.HTTPStatusError as error:
+            reason = error.response.text.strip()[:300]
+            raise RuntimeError(
+                f"{self._url}: HTTP {error.response.status_code}: {reason}"
+            ) from error
         except httpx.HTTPError as error:
             raise RuntimeError(f"{self._url}: {error}") from error
         except ValidationError as error:

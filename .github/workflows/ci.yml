@@ -58,6 +58,8 @@ jobs:
         run: make up-stubs
       - name: Trail's evaluation events reached Beacon, tagged with this commit
         run: make evals
+      - name: The tour through two harnesses, side by side
+        run: make compare
       - name: Logs
         if: failure()
         run: docker compose -f docker-compose.yml -f compose.stubs.yml logs --no-color

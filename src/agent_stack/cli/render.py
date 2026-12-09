@@ -3,6 +3,7 @@
 from agent_stack.domain.approvals import PendingApproval
 from agent_stack.domain.assumptions import Verdict
 from agent_stack.domain.checks import Report
+from agent_stack.domain.comparison import Comparison
 from agent_stack.domain.components import SERIES, Component, Role
 
 _ROLE_TEXT = {
@@ -24,6 +25,50 @@ def report_text(report: Report, color: bool) -> str:
     summary = f"{total - failed}/{total} checks passed"
     lines.append(_paint(summary, "32" if report.passed else "31", color))
     return "\n".join(lines)
+
+
+def comparison_text(comparison: Comparison, color: bool, title: str = "tour") -> str:
+    """The smoke test once, then one column per harness; details only for failed checks.
+
+    With one harness (or none, when the smoke test failed) it is the plain report.
+    """
+    if len(comparison.runs) <= 1:
+        return report_text(comparison.flattened(title), color)
+    harnesses = comparison.harnesses
+    rows = comparison.rows()
+    component_width = max(len(component) for component, _ in rows)
+    name_width = max(len(name) for _, name in rows)
+    widths = [max(len(h), 4) for h in harnesses]
+    smoke = report_text(comparison.smoke, color).splitlines()[:-1]
+    lead = " " * (component_width + name_width + 4)
+    header = "  ".join(h.ljust(w) for h, w in zip(harnesses, widths, strict=True))
+    lines = [f"{title}: {' vs '.join(harnesses)}", *smoke[1:], f"  {lead}{header}".rstrip()]
+    failed: list[str] = []
+    for row in rows:
+        cells: list[str] = []
+        for harness, width in zip(harnesses, widths, strict=True):
+            check = comparison.cell(harness, row)
+            if check is None:
+                cells.append(_paint("-".ljust(width), "2", color))
+                continue
+            mark = "PASS" if check.passed else "FAIL"
+            cells.append(_paint(mark.ljust(width), "32" if check.passed else "31", color))
+            if not check.passed:
+                failed.append(f"  {harness}, {row[0]}, {row[1]}: {check.detail}")
+        label = f"{row[0].ljust(component_width)}  {row[1].ljust(name_width)}"
+        lines.append(f"  {label}  {'  '.join(cells)}".rstrip())
+    lines += failed
+    lines.append(_comparison_summary(comparison, color))
+    return "\n".join(lines)
+
+
+def _comparison_summary(comparison: Comparison, color: bool) -> str:
+    smoke = comparison.smoke
+    parts = [f"smoke {len(smoke.checks) - len(smoke.failures)}/{len(smoke.checks)}"]
+    for run in comparison.runs:
+        total, failed = len(run.report.checks), len(run.report.failures)
+        parts.append(f"{run.harness} {total - failed}/{total}")
+    return _paint(f"checks passed: {', '.join(parts)}", "32" if comparison.passed else "31", color)
 
 
 def verdicts_markdown(report: Report, verdicts: tuple[Verdict, ...]) -> str:

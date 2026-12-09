@@ -20,8 +20,10 @@ structured metadata (dots turn into underscores). The dashboard plots the mean s
 commit over time and lists every event.
 
 `stack evals` reads the events back through Grafana's Loki data source and fails when the
-current commit has none or any of them failed. CI runs it after `make up-stubs`, restarting
-Beacon first, since compose stops every service when Trail exits.
+current commit has none or any of them failed. CI runs it after `make up-stubs`. Beacon has
+to outlive Trail for that, so `make up` and `make up-stubs` start the services in the
+background and run the tour and Trail as separate foreground steps; the services keep running
+until `make down`.
 
 ## Consequences
 

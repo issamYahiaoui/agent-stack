@@ -65,3 +65,25 @@ def test_report_file_from_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("STACK_REPORT_FILE", str(tmp_path / "smoke.json"))
     assert main(["--no-color", "smoke", "--fake"]) == 0
     assert len(json.loads((tmp_path / "smoke.json").read_text())["checks"]) == 5
+
+
+def test_fake_tour_through_two_harnesses_side_by_side(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("STACK_TRAJECTORIES_DIR", str(tmp_path))
+    report = tmp_path / "tour.json"
+    argv = ["--no-color", "tour", "--fake", "--harness", "baseline", "--harness", "pydantic-ai"]
+    assert main([*argv, "--report", str(report)]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("tour (fakes): baseline vs pydantic-ai\n")
+    assert "checks passed: smoke 5/5, baseline 8/8, pydantic-ai 8/8" in out
+    for harness in ("baseline", "pydantic-ai"):
+        written = json.loads((tmp_path / f"stack-tour.{harness}.json").read_text())
+        assert written["harness"] == harness
+    assert not (tmp_path / "stack-tour.json").exists()
+    assert len(json.loads(report.read_text())["checks"]) == 5 + 2 * 8
+
+
+def test_tour_refuses_an_empty_harness_name(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--no-color", "tour", "--fake", "--harness", ""]) == 2
+    assert "harness name cannot be empty" in capsys.readouterr().err

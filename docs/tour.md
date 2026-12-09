@@ -14,7 +14,8 @@ make up-stubs        # or `make up` with the published sibling images
 
 Compose starts Beacon, Tape, Ledger, Gatekeeper and Shootout. The `stack` service (this
 repo's CLI) waits for them, sends the tour request, checks the result and exits. When it
-exits successfully, the `trail` job scores the trajectory it wrote.
+exits successfully, the `trail` job scores the trajectory it wrote. The services keep
+running, so Grafana stays open for the traces; `make down` stops them.
 
 ## 1. Smoke test
 
@@ -153,7 +154,7 @@ trail: 1/1 trajectories passed, score 1.00
 trail: sent 6 gen_ai.evaluation.result events for commit f2c539eba1c9
 ```
 
-`docker compose up` exits with Trail's exit code, so the whole tour is one pass or fail.
+`make up` exits with Trail's exit code, so the whole tour is one pass or fail.
 
 ## 10. Beacon: the score over time
 
@@ -165,11 +166,10 @@ the same commit:
 
 ![Trail's score per commit over time in Grafana](screenshots/scores.png)
 
-Compose stops Beacon when Trail exits, so to check from the terminal, start it again and read
-the events back:
+Beacon keeps running after Trail exits, so the events can be read back from the terminal:
 
 ```bash
-make evals    # docker compose start beacon, then `stack evals` for this commit
+make evals    # `stack evals` for this commit
 ```
 
 ```text
@@ -178,3 +178,27 @@ evals
                6 events for commit f2c539eba1c9, score 1.00
 1/1 checks passed
 ```
+
+## 11. Two harnesses, side by side
+
+Shootout's point is running one task through several harnesses. `make compare` sends the same
+tour request through `baseline` and `pydantic-ai` (set `HARNESSES` for others). The smoke test
+runs once; each harness then gets every tour check, its own trace and its own trajectory file,
+`stack-tour.<harness>.json`:
+
+```bash
+make compare    # stack tour --harness baseline --harness pydantic-ai
+```
+
+A failed check shows `FAIL` in that harness's column and its reason under the table, so a
+harness Shootout does not know reads like this:
+
+```text
+  shootout     run completed                      PASS      FAIL
+  x, shootout, run completed: http://shootout:8000/runs: HTTP 422: {"detail":"unknown harness 'x'; ..."}
+checks passed: smoke 5/5, baseline 8/8, x 0/1
+```
+
+The stub Shootout runs one scripted plan whatever the harness, so with the stubs both columns
+pass the same way. Against the real Shootout image each harness takes its own path, and the
+table shows where they differ.

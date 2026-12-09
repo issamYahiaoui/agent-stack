@@ -1,9 +1,11 @@
 """End to end: send the tour request through the stack and check every component did its part."""
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 
 from agent_stack.application.ports import AgentRunner, Clock, TraceStore, Tracing, TrajectorySink
 from agent_stack.domain.checks import Check, Report
+from agent_stack.domain.comparison import HarnessRun
 from agent_stack.domain.tour import TourTask, check_replay, check_tour
 from agent_stack.domain.trajectory import Trajectory
 
@@ -51,6 +53,35 @@ def run_tour(
             )
         )
     return TourResult(Report("tour", tuple(checks)), first, trace_id)
+
+
+def compare_harnesses(
+    runner: AgentRunner,
+    task: TourTask,
+    harnesses: Sequence[str],
+    *,
+    tracing: Tracing,
+    clock: Clock,
+    traces: TraceStore | None = None,
+    sink: TrajectorySink | None = None,
+    trace_wait_seconds: float = 30.0,
+) -> tuple[HarnessRun, ...]:
+    """The same tour task through each harness in turn, each run in its own trace."""
+    return tuple(
+        HarnessRun(
+            harness,
+            run_tour(
+                runner,
+                replace(task, harness=harness),
+                tracing=tracing,
+                clock=clock,
+                traces=traces,
+                sink=sink,
+                trace_wait_seconds=trace_wait_seconds,
+            ).report,
+        )
+        for harness in harnesses
+    )
 
 
 def expected_spans(trajectory: Trajectory, task: TourTask) -> frozenset[str]:

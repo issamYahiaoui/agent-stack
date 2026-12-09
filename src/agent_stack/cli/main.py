@@ -30,8 +30,9 @@ from agent_stack.adapters.tracing import OtelTracing
 from agent_stack.application.approvals import announce_pending, decide
 from agent_stack.application.evaluations import check_evaluations
 from agent_stack.application.smoke import run_smoke
-from agent_stack.application.tour import run_tour
+from agent_stack.application.tour import compare_harnesses
 from agent_stack.cli.render import (
+    comparison_text,
     components_markdown,
     components_text,
     pending_text,
@@ -42,6 +43,7 @@ from agent_stack.config import StackSettings
 from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.assumptions import verdicts
 from agent_stack.domain.checks import Report
+from agent_stack.domain.comparison import Comparison, HarnessError, harness_list
 from agent_stack.domain.components import probed
 from agent_stack.domain.tour import TourTask
 
@@ -63,12 +65,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _decide(settings, args.token, approve=args.command == "approve", color=color)
     if args.command == "approvals":
         return _list_pending(settings)
+    return _run_checks(args, settings, color)
+
+
+def _run_checks(args: argparse.Namespace, settings: StackSettings, color: bool) -> int:
+    """`stack smoke` and `stack tour`: print the result, write the JSON report, exit code."""
     if args.command == "smoke":
         report = _smoke(settings, args.fake)
+        print(report_text(report, color))
     else:
-        report = _tour(settings, args.fake, args.no_traces)
-    print(report_text(report, color))
-    report_file = args.report or settings.report_file
+        try:
+            harnesses = harness_list(args.harness, TourTask().harness)
+        except HarnessError as error:
+            print(f"stack tour: {error}", file=sys.stderr)
+            return 2
+        title = "tour (fakes)" if args.fake else "tour"
+        comparison = _tour(settings, harnesses, args.fake, args.no_traces)
+        print(comparison_text(comparison, color, title))
+        report = comparison.flattened(title)
+    return _finish(report, args.report or settings.report_file)
+
+
+def _finish(report: Report, report_file: str | None) -> int:
     if report_file:
         write_report(report, Path(report_file))
     return 0 if report.passed else 1
@@ -143,20 +161,23 @@ def _smoke(settings: StackSettings, fake: bool) -> Report:
         return run_smoke(probe, probed(), SystemClock(), settings.wait_seconds)
 
 
-def _tour(settings: StackSettings, fake: bool, no_traces: bool) -> Report:
+def _tour(
+    settings: StackSettings, harnesses: tuple[str, ...], fake: bool, no_traces: bool
+) -> Comparison:
     task = TourTask(context_budget=settings.context_budget)
-    sink = FileTrajectorySink(Path(settings.trajectories_dir))
+    sink = FileTrajectorySink(Path(settings.trajectories_dir), per_harness=len(harnesses) > 1)
     if fake:
         smoke = run_smoke(FakeProbe(), probed(), FakeClock())
-        result = run_tour(
+        runs = compare_harnesses(
             FakeAgentRunner(),
             task,
+            harnesses,
             tracing=FakeTracing(),
             clock=FakeClock(),
-            traces=None if no_traces else FakeTraceStore(task),
+            traces=None if no_traces else FakeTraceStore(task, harnesses),
             sink=sink,
         )
-        return Report("tour (fakes)", smoke.checks + result.report.checks)
+        return Comparison(smoke, runs)
     services = [c for c in probed() if not (no_traces and c.key == "beacon")]
     with httpx.Client() as client:
         smoke = run_smoke(
@@ -166,7 +187,7 @@ def _tour(settings: StackSettings, fake: bool, no_traces: bool) -> Report:
             settings.wait_seconds,
         )
         if not smoke.passed:
-            return Report("tour", smoke.checks)
+            return Comparison(smoke, ())
         traces = None
         if settings.tempo_url and not no_traces:
             traces = TempoTraceStore(settings.tempo_url, client)
@@ -174,12 +195,18 @@ def _tour(settings: StackSettings, fake: bool, no_traces: bool) -> Report:
         tracing = OtelTracing()
         try:
             with _announcing(settings):
-                result = run_tour(
-                    runner, task, tracing=tracing, clock=SystemClock(), traces=traces, sink=sink
+                runs = compare_harnesses(
+                    runner,
+                    task,
+                    harnesses,
+                    tracing=tracing,
+                    clock=SystemClock(),
+                    traces=traces,
+                    sink=sink,
                 )
         finally:
             tracing.shutdown()
-        return Report("tour", smoke.checks + result.report.checks)
+        return Comparison(smoke, runs)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -195,6 +222,12 @@ def _parser() -> argparse.ArgumentParser:
     tour.add_argument("--fake", action="store_true", help="use in-process fakes")
     tour.add_argument("--no-traces", action="store_true", help="run without Beacon")
     tour.add_argument("--report", help="also write the report as JSON to this file")
+    tour.add_argument(
+        "--harness",
+        action="append",
+        metavar="NAME",
+        help="run the tour through this Shootout harness; repeat to compare (default: baseline)",
+    )
     for verb, what in (("approve", "approve"), ("refuse", "refuse")):
         decision = commands.add_parser(
             verb, help=f"{what} a destructive call Countersign is holding (manual mode)"
