@@ -9,14 +9,22 @@ export GIT_COMMIT
 dev:            ## run every stub as a local process (no Docker); then `make tour`
 	scripts/run_stubs.sh
 
+# The services start in the background; the tour (`stack`) and then Trail run in the
+# foreground, each in its own `up`, so stopping one never stops Beacon while Trail is still
+# sending its events. The services keep running for Grafana until `make down`.
+define run_stack
+	docker compose $(1) up $(2) --detach beacon shootout
+	docker compose $(1) up $(2) --no-deps --exit-code-from stack stack
+	docker compose $(1) up --no-deps --exit-code-from trail trail
+endef
+
 up:             ## the real stack: published sibling images (placeholders, see docs/contracts.md)
-	docker compose up --abort-on-container-exit --exit-code-from trail
+	$(call run_stack,,)
 
 up-stubs:       ## the same stack with the contract stubs in place of the siblings
-	docker compose $(STUBS) up --build --abort-on-container-exit --exit-code-from trail
+	$(call run_stack,$(STUBS),--build)
 
 evals:          ## after `make up` or `make up-stubs`: Trail's evaluation events are in Beacon
-	docker compose start beacon
 	docker compose run --rm --no-deps -e STACK_WAIT_SECONDS=60 stack evals
 
 contract:       ## the real images (needs a registry login): which PLACEHOLDERs they confirm
