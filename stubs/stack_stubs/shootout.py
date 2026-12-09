@@ -29,6 +29,10 @@ from stack_stubs.telemetry import outgoing_headers, server_span, tracer
 
 SYSTEM = "Answer from the memories and documents in the context. Cite their ids."
 
+HARNESSES = ("baseline", "pydantic-ai", "langgraph", "openai-agents", "claude-agent-sdk")
+"""Shootout's harness names (PLACEHOLDER, see docs/contracts.md). The stub runs the same
+scripted plan for each; it only refuses a name Shootout would not know."""
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -207,6 +211,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/runs")
     async def runs(body: RunRequest, request: Request) -> dict[str, Any]:
+        if body.harness not in HARNESSES:
+            raise HTTPException(
+                422, f"unknown harness {body.harness!r}; known: {', '.join(HARNESSES)}"
+            )
         attributes = {"gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": body.harness}
         with server_span(f"invoke_agent {body.harness}", request.headers, **attributes):
             async with httpx.AsyncClient(timeout=30.0) as http:
