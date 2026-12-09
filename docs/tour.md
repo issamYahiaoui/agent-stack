@@ -14,7 +14,8 @@ make up-stubs        # or `make up` with the published sibling images
 
 Compose starts Beacon, Tape, Ledger, Gatekeeper and Shootout. The `stack` service (this
 repo's CLI) waits for them, sends the tour request, checks the result and exits. When it
-exits successfully, the `trail` job scores the trajectory it wrote.
+exits successfully, the `trail` job scores the trajectory it wrote. The services keep
+running, so Grafana stays open for the traces; `make down` stops them.
 
 ## 1. Smoke test
 

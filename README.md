@@ -24,6 +24,8 @@ make up-stubs   # every sibling replaced by its contract stub; exits with Trail'
 open http://localhost:3000/d/agent-stack   # Grafana: admin / admin
 ```
 
+The services keep running after Trail's result, so the dashboard stays up; `make down` stops them.
+
 `make up` runs the same stack with the published sibling images instead, and `make contract` runs it and reports which of the assumptions in [`docs/contracts.md`](docs/contracts.md) the real images confirm. Every image is pinned to a released version (never `latest`), so one checkout always runs one exact stack; override any sibling with its `*_IMAGE` variable in `.env`.
 
 > [!WARNING]
