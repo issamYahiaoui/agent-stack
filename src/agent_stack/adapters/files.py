@@ -11,12 +11,18 @@ from agent_stack.domain.trajectory import Trajectory
 
 
 class FileTrajectorySink:
-    def __init__(self, directory: Path) -> None:
+    """One file per task, `<task_id>.json`; with `per_harness`, `<task_id>.<harness>.json`."""
+
+    def __init__(self, directory: Path, *, per_harness: bool = False) -> None:
         self._directory = directory
+        self._per_harness = per_harness
 
     def write(self, trajectory: Trajectory) -> str:
         self._directory.mkdir(parents=True, exist_ok=True)
-        path = self._directory / f"{trajectory.task_id}.json"
+        stem = trajectory.task_id
+        if self._per_harness:
+            stem = f"{stem}.{trajectory.harness}"
+        path = self._directory / f"{stem}.json"
         path.write_text(TrajectoryModel.from_domain(trajectory).model_dump_json(indent=2) + "\n")
         return str(path)
 

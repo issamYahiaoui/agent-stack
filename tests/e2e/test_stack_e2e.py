@@ -51,6 +51,43 @@ def test_tour_through_every_stub_passes_and_trail_scores_it(
     assert trail.main(tmp_path) == 0
 
 
+def test_two_harnesses_through_the_stubs_side_by_side(
+    stack: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    for role in ("tape", "ledger", "gatekeeper", "shootout"):
+        monkeypatch.setenv(f"STACK_{role.upper()}_URL", stack[role])
+    monkeypatch.setenv("STACK_TRAJECTORIES_DIR", str(tmp_path))
+    harnesses = ["--harness", "baseline", "--harness", "pydantic-ai"]
+    code = main(["--no-color", "tour", "--no-traces", *harnesses])
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert "checks passed: smoke 4/4, baseline 7/7, pydantic-ai 7/7" in out
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "stack-tour.baseline.json",
+        "stack-tour.pydantic-ai.json",
+    ]
+    assert trail.main(tmp_path) == 0
+
+
+def test_an_unknown_harness_fails_its_column_only(
+    stack: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    for role in ("tape", "ledger", "gatekeeper", "shootout"):
+        monkeypatch.setenv(f"STACK_{role.upper()}_URL", stack[role])
+    monkeypatch.setenv("STACK_TRAJECTORIES_DIR", str(tmp_path))
+    code = main(["--no-color", "tour", "--no-traces", "--harness", "baseline", "--harness", "x"])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "x, shootout, run completed:" in out and "unknown harness 'x'" in out
+    assert "baseline 7/7, x 0/1" in out
+
+
 @pytest.fixture(scope="module")
 def manual_stack() -> Generator[dict[str, str]]:
     with stub_stack(

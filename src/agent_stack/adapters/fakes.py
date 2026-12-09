@@ -3,6 +3,7 @@
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import replace
 
 from agent_stack.application.tour import expected_spans
 from agent_stack.domain.approvals import ApprovalError, PendingApproval
@@ -46,11 +47,15 @@ class FakeAgentRunner:
 
 
 class FakeTraceStore:
-    def __init__(self, task: TourTask) -> None:
-        self._task = task
+    """Every trace holds the spans the tour expects, for each of the given harnesses."""
+
+    def __init__(self, task: TourTask, harnesses: tuple[str, ...] = ()) -> None:
+        self._tasks = [replace(task, harness=h) for h in harnesses] or [task]
 
     def span_names(self, trace_id: str) -> frozenset[str] | None:
-        return expected_spans(tour_trajectory(self._task, "probe"), self._task)
+        return frozenset[str]().union(
+            *(expected_spans(tour_trajectory(t, "probe"), t) for t in self._tasks)
+        )
 
 
 class FakeTracing:
