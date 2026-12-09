@@ -94,7 +94,7 @@ flowchart LR
 2. `stack` opens a root span and sends the tour request to Shootout, twice.
 3. It validates both responses against contract C1 and checks each component's part: memory recalled over MCP, a retrieved chunk cited, every destructive call approved and verified, the prompt within budget, the two runs identical.
 4. It reads the trace back from Beacon's Tempo and checks for the GenAI spans.
-5. It writes the trajectory to a shared volume; the `trail` job scores it, and compose exits with Trail's exit code.
+5. It writes the trajectory to a shared volume; the `trail` job scores it, and `make up` exits with Trail's exit code.
 6. Trail sends one `gen_ai.evaluation.result` event per assertion to Beacon, tagged with the git commit. The dashboard plots the score per commit over time, and `make evals` checks that the events arrived.
 
 The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](docs/tour.md).
@@ -110,6 +110,27 @@ docker compose exec stack stack approve <token>          # or: stack refuse <tok
 
 The tour prints the held call and both commands, with the token. It sends its request twice (the second run checks the replay), so it asks twice. `stack approvals` lists what is waiting; with no decision within `COUNTERSIGN_APPROVAL_TIMEOUT` seconds (300 by default) the call is refused. A refused call never reaches Ledger, and the tour's countersign check fails with the reason. From the host, `uv run stack approve <token>` works too, since Shootout's port 8000 is published.
 
+### Comparing harnesses
+
+Shootout runs the same task through several agent harnesses. With the stack up, `make compare` sends the tour through two of them and prints the checks side by side:
+
+```bash
+make compare                                     # baseline and pydantic-ai
+make compare HARNESSES="baseline langgraph"      # any names Shootout knows
+uv run stack tour --harness baseline --harness pydantic-ai   # the same, from the host
+```
+
+```text
+                                                  baseline  pydantic-ai
+  shootout     run completed                      PASS      PASS
+  ledger       memory recalled over MCP           PASS      PASS
+  countersign  destructive call approved          PASS      PASS
+  ...
+checks passed: smoke 5/5, baseline 8/8, pydantic-ai 8/8
+```
+
+Each harness gets its own trace and its own trajectory file, `stack-tour.<harness>.json`, so Trail can score both. A failed check prints its reason under the table. The stub Shootout runs the same scripted plan for every harness name, so with the stubs the columns agree by construction; the comparison means something with the real Shootout image.
+
 ## Design decisions and tradeoffs
 
 - **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
@@ -120,6 +141,7 @@ The tour prints the held call and both commands, with the token. It sends its re
 - **Pinned images** ([ADR 6](docs/adr/0006-pinned-images.md)). Each sibling runs at a released `0.x.y` tag, so a stack that passed once passes again; the price is a manual bump, in three files that a test keeps in step.
 - **A person can approve the destructive call** ([ADR 7](docs/adr/0007-manual-approval.md)). With `COUNTERSIGN_APPROVER=manual` the tour pauses on `forget` until `stack approve <token>` or `stack refuse <token>`; a refusal fails the countersign check. The default stays `auto` so CI and `make up-stubs` need nobody at the keyboard.
 - **The score as evaluation events** ([ADR 8](docs/adr/0008-evaluation-events.md)). Trail's result lands in Beacon beside the traces, one event per assertion with the commit attached, so the dashboard shows quality over time. The price is one more Loki query to keep in step with the attribute names, which a test does.
+- **Harnesses side by side** ([ADR 9](docs/adr/0009-harness-comparison.md)). `--harness` repeats; the smoke test runs once and each harness runs the full set of tour checks in its own trace. The default stays `baseline`, so the tour, its recordings and Trail's score per commit keep one meaning.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
@@ -149,6 +171,7 @@ make lint typecheck test
 make dev                # the stubs as local processes; then `make tour` in another shell
 make bench stats        # regenerate the numbers above
 make up-stubs evals     # the stack with stubs, then Trail's evaluation events read back from Beacon
+make compare            # with the stack up: the tour through two harnesses, side by side
 make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
 make site links browser # the Cloudflare site, its playground links, and the index page in Chromium
 ```
