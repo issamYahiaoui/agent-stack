@@ -1,0 +1,6 @@
+{
+  "provider": "stub responder",
+  "model": "tour-model",
+  "recorded": "2026-12-01",
+  "synthetic": true
+}

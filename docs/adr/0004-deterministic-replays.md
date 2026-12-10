@@ -20,5 +20,6 @@ an unrecorded request fails loudly instead of calling a provider.
 
 - Two runs give identical steps, answer and usage; ids and timings are excluded from the
   comparison (`Trajectory.replay_signature`).
-- Re-recording the cassette is `scripts/run_stubs.sh record` followed by one tour.
+- Re-recording the cassette is `make record` with a provider's base URL, key and model
+  (ADR 10). `scripts/run_stubs.sh record` still records from the stub's local responder.
 - The session key is a PLACEHOLDER assumption about Ledger (see `docs/contracts.md`).

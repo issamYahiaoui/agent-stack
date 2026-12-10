@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs compare evals contract down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
+.PHONY: dev up up-stubs compare evals contract record down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -34,6 +34,13 @@ evals:          ## after `make up` or `make up-stubs`: Trail's evaluation events
 
 contract:       ## the real images (needs a registry login): which PLACEHOLDERs they confirm
 	scripts/contract_test.sh out/contract
+
+# Passed to the recorder through the environment, so the key is never on a command line.
+# Exported only when set: an empty LLM_API_KEY would reach every other recipe's stubs.
+$(foreach v,PROVIDER_BASE_URL LLM_API_KEY PROVIDER_MODEL,$(if $($(v)),$(eval export $(v))))
+
+record:         ## re-record cassettes/tour.json: PROVIDER_BASE_URL=... LLM_API_KEY=... PROVIDER_MODEL=...
+	@PYTHONPATH=stubs:scripts HARNESSES="$(HARNESSES)" uv run python scripts/record_cassette.py
 
 down:
 	docker compose $(STUBS) down -v

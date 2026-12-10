@@ -1,10 +1,12 @@
 """The contract stubs, each on its own."""
 
 import asyncio
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from mcp import Client
@@ -225,3 +227,60 @@ def test_trail_scores_a_folder_of_trajectories(tmp_path: Path) -> None:
 
 def test_trail_fails_on_an_empty_folder(tmp_path: Path) -> None:
     assert trail.main(tmp_path) == 1
+
+
+def _provider(seen: list[httpx.Request], status: int = 200, body: object = None) -> httpx.Client:
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        payload = json.loads(request.content)
+        answer = body if body is not None else {**tape.respond(tape.ChatRequest(**payload))}
+        return httpx.Response(status, json=answer)
+
+    return httpx.Client(transport=httpx.MockTransport(handle))
+
+
+def test_tape_records_from_a_real_provider_and_replays_without_it(tmp_path: Path) -> None:
+    cassette, seen = tmp_path / "c.json", list[httpx.Request]()
+    body = {"model": "tour-model", "messages": [{"role": "user", "content": "m-1 docs/a.md"}]}
+    upstream = tape.Upstream("https://llm.test/v1/", "sk-secret", "real-model", _provider(seen))
+    recorded = (
+        TestClient(tape.create_app(cassette, record=True, responder=upstream))
+        .post("/v1/chat/completions", json=body)
+        .json()
+    )
+    assert str(seen[0].url) == "https://llm.test/v1/chat/completions"
+    assert seen[0].headers["authorization"] == "Bearer sk-secret"
+    assert json.loads(seen[0].content)["model"] == "real-model"
+    assert recorded["model"] == "tour-model" and recorded["upstream_model"] == "real-model"
+    assert "sk-secret" not in cassette.read_text()
+    player = TestClient(tape.create_app(cassette, record=False))
+    assert player.post("/v1/chat/completions", json=body).json() == recorded
+
+
+@pytest.mark.parametrize(
+    ("status", "answer", "reason"),
+    [
+        (401, {"error": "bad key"}, "provider answered 401"),
+        (200, {"choices": []}, "not a chat completion"),
+    ],
+)
+def test_tape_records_nothing_when_the_provider_fails(
+    tmp_path: Path, status: int, answer: object, reason: str
+) -> None:
+    cassette = tmp_path / "c.json"
+    upstream = tape.Upstream("https://llm.test/v1", "k", client=_provider([], status, answer))
+    client = TestClient(tape.create_app(cassette, record=True, responder=upstream))
+    body = {"model": "m", "messages": [{"role": "user", "content": "hi"}]}
+    miss = client.post("/v1/chat/completions", json=body)
+    assert miss.status_code == 502 and reason in miss.json()["detail"]
+    assert not cassette.exists()
+
+
+def test_tape_forwards_only_when_recording_with_both_url_and_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TAPE_UPSTREAM_URL", "https://llm.test/v1")
+    monkeypatch.delenv("TAPE_UPSTREAM_KEY", raising=False)
+    assert tape.responder_from_env() is tape.respond
+    monkeypatch.setenv("TAPE_UPSTREAM_KEY", "k")
+    assert isinstance(tape.responder_from_env(), tape.Upstream)

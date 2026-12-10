@@ -1,18 +1,22 @@
 """Stub of llm-replay-proxy: an OpenAI-compatible endpoint that replays a cassette.
 
 Replay is strict: a request whose canonical body is not in the cassette gets 404.
-TAPE_MODE=record answers from a deterministic local responder and appends to the cassette.
+TAPE_MODE=record appends each new interaction to the cassette. The answer comes from a real
+OpenAI-compatible provider when TAPE_UPSTREAM_URL and TAPE_UPSTREAM_KEY are set, otherwise from
+a deterministic local responder.
 """
 
 import hashlib
 import json
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from stack_stubs.telemetry import server_span
 
@@ -50,6 +54,9 @@ class Cassette:
         self.path.write_text(json.dumps(body, indent=2) + "\n")
 
 
+Responder = Callable[[ChatRequest], dict[str, Any]]
+
+
 def respond(body: ChatRequest) -> dict[str, Any]:
     """Deterministic stand-in for a real provider, used only when recording."""
     text = " ".join(m.content for m in body.messages)
@@ -80,7 +87,71 @@ def respond(body: ChatRequest) -> dict[str, Any]:
     }
 
 
-def create_app(cassette_path: Path, record: bool) -> FastAPI:
+class _Choice(BaseModel):
+    message: Message
+
+
+class _Completion(BaseModel):
+    """The part of a provider's answer the stack reads; anything else is kept as sent."""
+
+    choices: list[_Choice] = Field(min_length=1)
+
+
+class UpstreamError(Exception):
+    """The provider refused or answered something that is not a chat completion."""
+
+
+class Upstream:
+    """Forwards a request to a real OpenAI-compatible provider while recording.
+
+    The client keeps asking for its own model name (the cassette is keyed by the request), and
+    the provider is asked for ``model``. The recorded answer reports the requested name, so a
+    replay looks the same to the client; the provider's own name stays in ``upstream_model``.
+    The API key is sent in the header only and never written to the cassette.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str | None = None,
+        client: httpx.Client | None = None,
+    ) -> None:
+        self.url = f"{base_url.rstrip('/')}/chat/completions"
+        self._key = api_key
+        self.model = model
+        self._client = client or httpx.Client(timeout=120)
+
+    def __call__(self, body: ChatRequest) -> dict[str, Any]:
+        payload = {**body.model_dump(), "model": self.model or body.model}
+        try:
+            response = self._client.post(
+                self.url, json=payload, headers={"authorization": f"Bearer {self._key}"}
+            )
+        except httpx.HTTPError as e:
+            raise UpstreamError(f"provider unreachable: {type(e).__name__}") from e
+        if response.is_error:
+            raise UpstreamError(f"provider answered {response.status_code}")
+        try:
+            completion: dict[str, Any] = response.json()
+            _Completion.model_validate(completion)
+        except (ValueError, ValidationError) as e:
+            raise UpstreamError("provider answer is not a chat completion") from e
+        return {
+            **completion,
+            "model": body.model,
+            "upstream_model": completion.get("model", payload["model"]),
+        }
+
+
+def responder_from_env() -> Responder:
+    url, key = os.environ.get("TAPE_UPSTREAM_URL"), os.environ.get("TAPE_UPSTREAM_KEY")
+    if url and key:
+        return Upstream(url, key, os.environ.get("TAPE_UPSTREAM_MODEL") or None)
+    return respond
+
+
+def create_app(cassette_path: Path, record: bool, responder: Responder = respond) -> FastAPI:
     app = FastAPI(title="tape (stub)")
     cassette = Cassette(cassette_path)
     stats = {"replayed": 0, "recorded": 0, "misses": 0}
@@ -104,7 +175,10 @@ def create_app(cassette_path: Path, record: bool) -> FastAPI:
             if not record:
                 stats["misses"] += 1
                 raise HTTPException(404, f"no recording for request {key[:12]}")
-            response = respond(body)
+            try:
+                response = responder(body)
+            except UpstreamError as e:
+                raise HTTPException(502, str(e)) from e
             cassette.interactions[key] = {
                 "request_sha256": key,
                 "request": body.model_dump(),
@@ -119,4 +193,5 @@ def create_app(cassette_path: Path, record: bool) -> FastAPI:
 
 def app_from_env() -> FastAPI:
     path = Path(os.environ.get("TAPE_CASSETTE", "/cassettes/tour.json"))
-    return create_app(path, os.environ.get("TAPE_MODE", "replay") == "record")
+    record = os.environ.get("TAPE_MODE", "replay") == "record"
+    return create_app(path, record, responder_from_env() if record else respond)

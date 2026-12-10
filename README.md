@@ -99,6 +99,10 @@ flowchart LR
 
 The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](docs/tour.md).
 
+<!-- CASSETTE:START -->
+The answer in [`cassettes/tour.json`](cassettes/tour.json) is synthetic: it was recorded on 2026-12-01 from the stub's deterministic responder, not a model. Re-record it from a real provider with `make record` (see Development).
+<!-- CASSETTE:END -->
+
 ### Approving the destructive call yourself
 
 By default a demo policy approves the `forget` call. To decide it yourself, start the stack in manual mode and answer from a second terminal:
@@ -142,6 +146,7 @@ Each harness gets its own trace and its own trajectory file, `stack-tour.<harnes
 - **A person can approve the destructive call** ([ADR 7](docs/adr/0007-manual-approval.md)). With `COUNTERSIGN_APPROVER=manual` the tour pauses on `forget` until `stack approve <token>` or `stack refuse <token>`; a refusal fails the countersign check. The default stays `auto` so CI and `make up-stubs` need nobody at the keyboard.
 - **The score as evaluation events** ([ADR 8](docs/adr/0008-evaluation-events.md)). Trail's result lands in Beacon beside the traces, one event per assertion with the commit attached, so the dashboard shows quality over time. The price is one more Loki query to keep in step with the attribute names, which a test does.
 - **Harnesses side by side** ([ADR 9](docs/adr/0009-harness-comparison.md)). `--harness` repeats; the smoke test runs once and each harness runs the full set of tour checks in its own trace. The default stays `baseline`, so the tour, its recordings and Trail's score per commit keep one meaning.
+- **Recording from a real provider** ([ADR 10](docs/adr/0010-recording-from-a-provider.md)). `make record` re-records the cassette through Tape and installs it only if a strict replay passes every check and Trail. The client keeps asking for `tour-model`, so replays and traces do not change shape; the provider's model name is kept beside the answer.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
@@ -174,6 +179,8 @@ make up-stubs evals     # the stack with stubs, then Trail's evaluation events r
 make compare            # with the stack up: the tour through two harnesses, side by side
 make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
 make site links browser # the Cloudflare site, its playground links, and the index page in Chromium
+make record PROVIDER_BASE_URL=https://api.openai.com/v1 LLM_API_KEY=... PROVIDER_MODEL=gpt-4o-mini
+                        # re-record the cassette from a real provider, then replay-check it
 ```
 
 ## License
