@@ -1,3 +1,11 @@
+# [0.14.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.13.0...v0.14.0) (2026-12-10)
+
+
+### Features
+
+* make record re-records the tour cassette from a real provider ([8fb27ae](https://github.com/issamYahiaoui/agent-stack/commit/8fb27aedb772323809bedf3f808a90b7809190a3))
+* **stubs:** Tape records from a real provider when given its URL and key ([ced6660](https://github.com/issamYahiaoui/agent-stack/commit/ced6660048c531557e95e2fc42c46124d80b476f))
+
 # [0.13.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.12.0...v0.13.0) (2026-12-09)
 
 
