@@ -98,6 +98,9 @@ it must and saying how many it removed. Shootout then calls the model through it
 (contract C4), which points at Tape. Tape answers from the cassette in
 [`cassettes/tour.json`](../cassettes/tour.json), so the run spends no tokens and two runs
 give byte-identical answers. An unknown request gets a 404 instead of a live call.
+Where the recorded answer came from is in
+[`cassettes/tour.meta.json`](../cassettes/tour.meta.json); `make record` replaces both from a
+real provider (ADR 10).
 
 ```json
 {"model": "tour-model", "usage": {"input_tokens": 132, "output_tokens": 36},
