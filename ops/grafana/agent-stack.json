@@ -20,12 +20,172 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 3
+        "h": 4
       },
       "options": {
         "mode": "markdown",
-        "content": "Each row below is one span the tour request produced. `invoke_agent` comes from Shootout, `execute_tool` from each tool call (Ledger over MCP, Gatekeeper, the Countersign-approved `forget`), `chat` from the LLM call through Tape. Run `make tour` and refresh. See `docs/tour.md`. The last two panels are Trail's `gen_ai.evaluation.result` events, one per assertion, with the commit each run evaluated."
+        "content": "Tables: one row per span of the tour request. `invoke_agent` comes from Shootout, `execute_tool` from each tool call, `chat` from the LLM call through Tape. Latency and tool error rate are span metrics Tempo derives from those spans, counted since Beacon started. The last two panels are Trail's `gen_ai.evaluation.result` events, with the commit each run evaluated. Run `make tour` and refresh; see `docs/tour.md`."
       }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Agent run latency, p50 and p95 (invoke_agent)",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "pointSize": 5
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* p95"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, span_name) (traces_spanmetrics_latency_bucket{span_name=~\"invoke_agent .*\"}))",
+          "legendFormat": "{{span_name}} p50",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, span_name) (traces_spanmetrics_latency_bucket{span_name=~\"invoke_agent .*\"}))",
+          "legendFormat": "{{span_name}} p95",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Tool error rate (execute_tool)",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tool calls"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "max"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(traces_spanmetrics_calls_total{span_name=~\"execute_tool .*\", status_code=\"STATUS_CODE_ERROR\"}) or vector(0)) / sum(traces_spanmetrics_calls_total{span_name=~\"execute_tool .*\"})",
+          "legendFormat": "error rate",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(traces_spanmetrics_calls_total{span_name=~\"execute_tool .*\"})",
+          "legendFormat": "tool calls",
+          "range": true
+        }
+      ]
     },
     {
       "id": 2,
@@ -33,7 +193,7 @@
       "title": "Agent runs (invoke_agent)",
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 12,
         "w": 24,
         "h": 6
       },
@@ -62,7 +222,7 @@
       "title": "Tool calls (execute_tool)",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 18,
         "w": 24,
         "h": 9
       },
@@ -91,7 +251,7 @@
       "title": "LLM calls through Tape (chat)",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 27,
         "w": 24,
         "h": 7
       },
@@ -120,7 +280,7 @@
       "title": "Trail score over time, by commit (gen_ai.evaluation.result)",
       "gridPos": {
         "x": 0,
-        "y": 25,
+        "y": 34,
         "w": 24,
         "h": 8
       },
@@ -170,7 +330,7 @@
       "title": "Evaluation results, one event per assertion",
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 42,
         "w": 24,
         "h": 9
       },
