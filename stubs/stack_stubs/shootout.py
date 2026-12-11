@@ -25,7 +25,7 @@ from stack_stubs.approvals import (
 )
 from stack_stubs.countersign import Countersign, NotApprovedError
 from stack_stubs.tailor import fit
-from stack_stubs.telemetry import outgoing_headers, server_span, tracer
+from stack_stubs.telemetry import mark_error, outgoing_headers, server_span, tracer
 
 SYSTEM = "Answer from the memories and documents in the context. Cite their ids."
 
@@ -73,14 +73,16 @@ class Recorder:
         with tracer().start_as_current_span(
             f"execute_tool {name}",
             attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name},
-        ):
+        ) as span:
             try:
                 result = await call()
             except NotApprovedError as exc:
                 error = str(exc)
                 result = {"countersign": exc.stamp} if exc.stamp else {}
+                mark_error(span, exc)
             except httpx.HTTPError as exc:
                 error = str(exc)
+                mark_error(span, exc)
         self.steps.append(
             {
                 "index": len(self.steps),

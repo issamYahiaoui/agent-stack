@@ -13,7 +13,7 @@ from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.trace import Span, SpanKind
+from opentelemetry.trace import Span, SpanKind, Status, StatusCode
 
 _configured = False
 
@@ -64,3 +64,12 @@ def outgoing_headers() -> dict[str, str]:
     carrier: dict[str, str] = {}
     propagate.inject(carrier)
     return carrier
+
+
+def mark_error(span: Span, error: Exception) -> None:
+    """A failed operation: error status and `error.type`, as the GenAI conventions ask.
+
+    Beacon counts spans by status, so this is what its tool error rate is made of.
+    """
+    span.set_status(Status(StatusCode.ERROR, str(error)))
+    span.set_attribute("error.type", type(error).__qualname__)
