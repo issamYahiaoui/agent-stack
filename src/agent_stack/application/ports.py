@@ -7,6 +7,7 @@ from agent_stack.domain.approvals import PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
 from agent_stack.domain.evaluations import EvaluationResult
+from agent_stack.domain.metrics import AgentMetrics
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Trajectory
 
@@ -24,6 +25,12 @@ class AgentRunner(Protocol):
 class TraceStore(Protocol):
     def span_names(self, trace_id: str) -> frozenset[str] | None:
         """Span names recorded for a trace, or None while the trace is not stored yet."""
+        ...
+
+
+class MetricStore(Protocol):
+    def agent_metrics(self, harness: str) -> AgentMetrics | None:
+        """Run latency and tool errors for a harness, or None while nothing is stored yet."""
         ...
 
 

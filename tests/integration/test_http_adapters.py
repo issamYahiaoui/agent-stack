@@ -9,6 +9,7 @@ from agent_stack.adapters.http import (
     HttpAgentRunner,
     HttpHealthProbe,
     LokiEvaluationStore,
+    PrometheusMetricStore,
     TempoTraceStore,
 )
 from agent_stack.adapters.tracing import OtelTracing
@@ -167,3 +168,68 @@ def test_loki_store_turns_connection_errors_into_nothing_yet() -> None:
 
     store = LokiEvaluationStore("http://beacon:3000", _client(httpx.MockTransport(refuse)))
     assert store.results("abc123") == ()
+
+
+def _vector(value: str | None) -> dict[str, object]:
+    result: list[object] = [] if value is None else [{"metric": {}, "value": [1796983713.3, value]}]
+    return {"status": "success", "data": {"resultType": "vector", "result": result}}
+
+
+def _prometheus(answers: dict[str, str | None]) -> tuple[PrometheusMetricStore, list[str]]:
+    """A store whose instant queries are answered by the first key found in the query."""
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/datasources/proxy/uid/prometheus/api/v1/query"
+        query = request.url.params["query"]
+        seen.append(query)
+        return httpx.Response(200, json=_vector(next(v for k, v in answers.items() if k in query)))
+
+    return PrometheusMetricStore("http://beacon:3000/", _client(httpx.MockTransport(handler))), seen
+
+
+def test_prometheus_store_reads_latency_and_tool_errors_from_span_metrics() -> None:
+    store, seen = _prometheus(
+        {
+            "histogram_quantile(0.5,": "0.128",
+            "histogram_quantile(0.95,": "0.243",
+            "STATUS_CODE_ERROR": "1",
+            'execute_tool .*"})': "12",
+            "invoke_agent": "4",
+        }
+    )
+    metrics = store.agent_metrics("pydantic-ai")
+    assert metrics is not None
+    assert (metrics.runs, metrics.tool_calls, metrics.tool_errors) == (4, 12, 1)
+    assert (round(metrics.p50_ms), round(metrics.p95_ms)) == (128, 243)
+    assert seen[0] == 'sum(traces_spanmetrics_calls_total{span_name="invoke_agent pydantic-ai"})'
+    assert seen[1] == (
+        "histogram_quantile(0.5, sum by (le) "
+        '(traces_spanmetrics_latency_bucket{span_name="invoke_agent pydantic-ai"}))'
+    )
+
+
+def test_prometheus_store_counts_no_errors_when_no_span_failed() -> None:
+    store, _ = _prometheus(
+        {"histogram_quantile": "NaN", "STATUS_CODE_ERROR": None, "execute_tool": "6", "": "2"}
+    )
+    metrics = store.agent_metrics("baseline")
+    assert metrics is not None
+    assert (metrics.tool_errors, metrics.p50_ms) == (0, 0.0)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(502), httpx.Response(200, json=_vector(None)), httpx.Response(200, text="x")],
+)
+def test_prometheus_store_returns_none_until_runs_are_counted(response: httpx.Response) -> None:
+    store = PrometheusMetricStore("http://b", _client(httpx.MockTransport(lambda r: response)))
+    assert store.agent_metrics("baseline") is None
+
+
+def test_prometheus_store_turns_connection_errors_into_nothing_yet() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    store = PrometheusMetricStore("http://b", _client(httpx.MockTransport(refuse)))
+    assert store.agent_metrics("baseline") is None

@@ -3,13 +3,23 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from agent_stack.application.ports import AgentRunner, Clock, TraceStore, Tracing, TrajectorySink
+from agent_stack.application.ports import (
+    AgentRunner,
+    Clock,
+    MetricStore,
+    TraceStore,
+    Tracing,
+    TrajectorySink,
+)
 from agent_stack.domain.checks import Check, Report
 from agent_stack.domain.comparison import HarnessRun
+from agent_stack.domain.metrics import metrics_check
 from agent_stack.domain.tour import TourTask, check_replay, check_tour
 from agent_stack.domain.trajectory import Trajectory
 
 ROOT_SPAN = "stack tour"
+RUNS_PER_TOUR = 2
+"""The tour sends its request twice: the second run checks the replay."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,9 +37,12 @@ def run_tour(
     clock: Clock,
     traces: TraceStore | None = None,
     sink: TrajectorySink | None = None,
+    metrics: MetricStore | None = None,
     trace_wait_seconds: float = 30.0,
+    metrics_wait_seconds: float = 60.0,
 ) -> TourResult:
     trace_id = ""
+    counted_before = _runs_counted(metrics, task.harness)
     try:
         with tracing.root(ROOT_SPAN) as trace_id:
             first = runner.run(task)
@@ -52,6 +65,9 @@ def run_tour(
                 wait_seconds=trace_wait_seconds,
             )
         )
+    if metrics is not None:
+        expected = counted_before + RUNS_PER_TOUR
+        checks.append(_metrics_check(metrics, task.harness, expected, clock, metrics_wait_seconds))
     return TourResult(Report("tour", tuple(checks)), first, trace_id)
 
 
@@ -64,6 +80,7 @@ def compare_harnesses(
     clock: Clock,
     traces: TraceStore | None = None,
     sink: TrajectorySink | None = None,
+    metrics: MetricStore | None = None,
     trace_wait_seconds: float = 30.0,
 ) -> tuple[HarnessRun, ...]:
     """The same tour task through each harness in turn, each run in its own trace."""
@@ -77,6 +94,7 @@ def compare_harnesses(
                 clock=clock,
                 traces=traces,
                 sink=sink,
+                metrics=metrics,
                 trace_wait_seconds=trace_wait_seconds,
             ).report,
         )
@@ -120,3 +138,20 @@ def _trace_check(
         else f"trace {trace_id}: missing {', '.join(missing)}"
     )
     return Check("beacon", "trace visible in Beacon", not missing, detail)
+
+
+def _runs_counted(metrics: MetricStore | None, harness: str) -> int:
+    found = metrics.agent_metrics(harness) if metrics else None
+    return found.runs if found else 0
+
+
+def _metrics_check(
+    metrics: MetricStore, harness: str, expected_runs: int, clock: Clock, wait_seconds: float
+) -> Check:
+    """Beacon derives the metrics from the spans and writes them every few seconds, so wait."""
+    deadline = clock.now() + wait_seconds
+    while True:
+        check = metrics_check(metrics.agent_metrics(harness), harness, expected_runs)
+        if check.passed or clock.now() >= deadline:
+            return check
+        clock.sleep(1.0)
