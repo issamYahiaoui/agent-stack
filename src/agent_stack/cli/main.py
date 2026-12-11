@@ -14,6 +14,7 @@ from agent_stack.adapters.fakes import (
     FakeAgentRunner,
     FakeClock,
     FakeEvaluationStore,
+    FakeMetricStore,
     FakeProbe,
     FakeTraceStore,
     FakeTracing,
@@ -24,6 +25,7 @@ from agent_stack.adapters.http import (
     HttpApprovals,
     HttpHealthProbe,
     LokiEvaluationStore,
+    PrometheusMetricStore,
     TempoTraceStore,
 )
 from agent_stack.adapters.tracing import OtelTracing
@@ -176,6 +178,7 @@ def _tour(
             clock=FakeClock(),
             traces=None if no_traces else FakeTraceStore(task, harnesses),
             sink=sink,
+            metrics=None if no_traces else FakeMetricStore(),
         )
         return Comparison(smoke, runs)
     services = [c for c in probed() if not (no_traces and c.key == "beacon")]
@@ -191,6 +194,7 @@ def _tour(
         traces = None
         if settings.tempo_url and not no_traces:
             traces = TempoTraceStore(settings.tempo_url, client)
+        metrics = None if no_traces else PrometheusMetricStore(settings.beacon_url, client)
         runner = HttpAgentRunner(settings.shootout_url, client, settings.run_timeout_seconds())
         tracing = OtelTracing()
         try:
@@ -203,6 +207,7 @@ def _tour(
                     clock=SystemClock(),
                     traces=traces,
                     sink=sink,
+                    metrics=metrics,
                 )
         finally:
             tracing.shutdown()

@@ -1,6 +1,7 @@
-"""HTTP adapters: health probes, the Shootout runner, and Beacon's traces and evaluations."""
+"""HTTP adapters: health probes, the Shootout runner, and Beacon's traces, metrics, evaluations."""
 
 import json
+import math
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -17,6 +18,7 @@ from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
 from agent_stack.domain.evaluations import EvaluationResult
+from agent_stack.domain.metrics import AgentMetrics
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Trajectory
 
@@ -241,3 +243,69 @@ class LokiStreams(BaseModel):
     """The part of Loki's query_range response for a log query that the check reads."""
 
     data: _LokiData = Field(default_factory=_LokiData)
+
+
+_CALLS = "traces_spanmetrics_calls_total"
+_TOOLS = 'span_name=~"execute_tool .*"'
+_ERROR = 'status_code="STATUS_CODE_ERROR"'
+
+
+class PrometheusMetricStore:
+    """Span metrics that Beacon's Tempo writes to Prometheus, read through Beacon's Grafana.
+
+    Tempo counts every span as `traces_spanmetrics_calls_total` and times it in
+    `traces_spanmetrics_latency_bucket`, labelled with `span_name` and `status_code`. The values
+    are cumulative since Beacon started, so the quantiles cover every run it has seen.
+    """
+
+    def __init__(self, beacon_url: str, client: httpx.Client) -> None:
+        self._url = beacon_url.rstrip("/") + "/api/datasources/proxy/uid/prometheus/api/v1/query"
+        self._client = client
+
+    def agent_metrics(self, harness: str) -> AgentMetrics | None:
+        agent = f"span_name={json.dumps(f'invoke_agent {harness}')}"
+        runs = self._value(f"sum({_CALLS}{{{agent}}})")
+        if not runs:
+            return None
+        latency = f"sum by (le) (traces_spanmetrics_latency_bucket{{{agent}}})"
+        return AgentMetrics(
+            harness=harness,
+            runs=round(runs),
+            p50_ms=(self._value(f"histogram_quantile(0.5, {latency})") or 0.0) * 1000,
+            p95_ms=(self._value(f"histogram_quantile(0.95, {latency})") or 0.0) * 1000,
+            tool_calls=round(self._value(f"sum({_CALLS}{{{_TOOLS}}})") or 0),
+            tool_errors=round(self._value(f"sum({_CALLS}{{{_TOOLS}, {_ERROR}}})") or 0),
+        )
+
+    def _value(self, query: str) -> float | None:
+        """The single value of an instant query; None when it is empty or cannot be read."""
+        try:
+            response = self._client.get(self._url, params={"query": query}, timeout=5.0)
+        except httpx.HTTPError:
+            return None
+        if response.status_code != 200:
+            return None
+        try:
+            return PrometheusVector.model_validate_json(response.content).first()
+        except ValidationError:
+            return None
+
+
+class _Sample(BaseModel):
+    value: tuple[float, str]
+
+
+class _VectorData(BaseModel):
+    result: list[_Sample] = Field(default_factory=list[_Sample])
+
+
+class PrometheusVector(BaseModel):
+    """The part of Prometheus's instant query response the metric store reads."""
+
+    data: _VectorData = Field(default_factory=_VectorData)
+
+    def first(self) -> float | None:
+        if not self.data.result:
+            return None
+        value = float(self.data.result[0].value[1])
+        return None if math.isnan(value) else value  # NaN: a quantile with no observations

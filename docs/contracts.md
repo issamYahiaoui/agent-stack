@@ -20,7 +20,7 @@ any image falls back to `latest`.
 | Gatekeeper | `ghcr.io/issamyahiaoui/rag-pr-gate:0.4.0` | 8000 | `GET /healthz` | `POST /retrieve {query, k}` returns `{chunks: [{id, text, source, score}]}` |
 | Shootout | `ghcr.io/issamyahiaoui/agent-harness-shootout:0.7.0` | 8000 | `GET /healthz` | `POST /runs {task_id, harness, prompt, context_budget}` returns a C1 trajectory; with `COUNTERSIGN_APPROVER=manual`, `GET /approvals` lists held calls `{approver, pending: [{seq, token, tool, arguments}]}` and `POST /approvals/{token} {approve}` decides one |
 | Trail | `ghcr.io/issamyahiaoui/agent-trajectory-evals:0.4.1` | none | none | one-shot: `run /trajectories`, exit code 0 when every trajectory passes; one `gen_ai.evaluation.result` event per assertion over OTLP |
-| Beacon | `ghcr.io/issamyahiaoui/agent-observability-grafana:0.3.0` | 3000, 3200, 4318 | `GET /api/health` | OTLP/HTTP on 4318; Tempo API `GET /api/v2/traces/{id}` on 3200; Loki through the Grafana data source `loki` on 3000 |
+| Beacon | `ghcr.io/issamyahiaoui/agent-observability-grafana:0.3.0` | 3000, 3200, 4318 | `GET /api/health` | OTLP/HTTP on 4318; Tempo API `GET /api/v2/traces/{id}` on 3200; Loki and Prometheus through the Grafana data sources `loki` and `prometheus` on 3000 |
 
 ## Assumptions, one per ID
 
@@ -48,6 +48,7 @@ keeps this table and that file in step.
 | `shootout-trace` | PLACEHOLDER | Shootout continues the caller's W3C trace context |
 | `beacon-service` | PLACEHOLDER | Beacon image serves `GET /api/health` on 3000 and OTLP/HTTP on 4318 |
 | `beacon-tempo` | PLACEHOLDER | Beacon serves the Tempo API `GET /api/v2/traces/{id}` on 3200 |
+| `beacon-span-metrics` | PLACEHOLDER | Beacon's Tempo writes span metrics (`traces_spanmetrics_*`) to Prometheus, read through the Grafana data source `prometheus` |
 | `trail-run` | PLACEHOLDER | Trail runs once as `run /trajectories` and exits 0 when every trajectory passes |
 | `trail-events` | PLACEHOLDER | Trail sends one `gen_ai.evaluation.result` event per assertion over OTLP, with the commit from `GIT_COMMIT` as `vcs.ref.head.revision`; Beacon keeps them in Loki |
 

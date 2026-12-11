@@ -96,6 +96,12 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         (("beacon", "trace visible in Beacon"),),
     ),
     Assumption(
+        "beacon-span-metrics",
+        "Beacon's Tempo writes span metrics (`traces_spanmetrics_*`) to Prometheus, read through "
+        "the Grafana data source `prometheus`",
+        (("beacon", "metrics in Beacon"),),
+    ),
+    Assumption(
         "trail-run",
         "Trail runs once as `run /trajectories` and exits 0 when every trajectory passes",
         (TRAIL_EXIT,),

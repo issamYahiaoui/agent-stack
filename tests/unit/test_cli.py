@@ -16,7 +16,7 @@ def test_fake_tour_passes_and_writes_c1(
 ) -> None:
     monkeypatch.setenv("STACK_TRAJECTORIES_DIR", str(tmp_path))
     assert main(["--no-color", "tour", "--fake"]) == 0
-    assert "13/13 checks passed" in capsys.readouterr().out
+    assert "14/14 checks passed" in capsys.readouterr().out
     written = json.loads((tmp_path / "stack-tour.json").read_text())
     assert written["schema_version"] == "1"
 
@@ -40,7 +40,7 @@ def test_tour_report_feeds_contracts(tmp_path: Path, capsys: pytest.CaptureFixtu
     capsys.readouterr()
     assert main(["contracts", str(report), "--trail-passed", "--evals-passed"]) == 0
     out = capsys.readouterr().out
-    assert "13/13 tour checks passed; 16/16 PLACEHOLDER assumptions confirmed." in out
+    assert "14/14 tour checks passed; 17/17 PLACEHOLDER assumptions confirmed." in out
 
 
 def test_contracts_without_evals_leaves_trail_events_unconfirmed(
@@ -50,7 +50,7 @@ def test_contracts_without_evals_leaves_trail_events_unconfirmed(
     main(["--no-color", "tour", "--fake", "--report", str(report)])
     capsys.readouterr()
     assert main(["contracts", str(report), "--trail-passed"]) == 0
-    assert "15/16 PLACEHOLDER assumptions confirmed." in capsys.readouterr().out
+    assert "16/17 PLACEHOLDER assumptions confirmed." in capsys.readouterr().out
 
 
 def test_contracts_fails_without_trail(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -76,12 +76,12 @@ def test_fake_tour_through_two_harnesses_side_by_side(
     assert main([*argv, "--report", str(report)]) == 0
     out = capsys.readouterr().out
     assert out.startswith("tour (fakes): baseline vs pydantic-ai\n")
-    assert "checks passed: smoke 5/5, baseline 8/8, pydantic-ai 8/8" in out
+    assert "checks passed: smoke 5/5, baseline 9/9, pydantic-ai 9/9" in out
     for harness in ("baseline", "pydantic-ai"):
         written = json.loads((tmp_path / f"stack-tour.{harness}.json").read_text())
         assert written["harness"] == harness
     assert not (tmp_path / "stack-tour.json").exists()
-    assert len(json.loads(report.read_text())["checks"]) == 5 + 2 * 8
+    assert len(json.loads(report.read_text())["checks"]) == 5 + 2 * 9
 
 
 def test_tour_refuses_an_empty_harness_name(capsys: pytest.CaptureFixture[str]) -> None:

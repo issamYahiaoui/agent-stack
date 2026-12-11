@@ -10,6 +10,7 @@ from agent_stack.domain.approvals import ApprovalError, PendingApproval
 from agent_stack.domain.checks import Check
 from agent_stack.domain.components import Component
 from agent_stack.domain.evaluations import EvaluationResult
+from agent_stack.domain.metrics import AgentMetrics
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Step, StopReason, Trajectory, Usage
 
@@ -56,6 +57,27 @@ class FakeTraceStore:
         return frozenset[str]().union(
             *(expected_spans(tour_trajectory(t, "probe"), t) for t in self._tasks)
         )
+
+
+class FakeMetricStore:
+    """Beacon's span metrics for a fresh stack: nothing before a harness's first tour, then its
+    two runs at fixed latencies. `stored_after` polls past the first one still find nothing,
+    as while Tempo has not written them yet."""
+
+    def __init__(self, stored_after: int = 0, tool_errors: int = 0) -> None:
+        self._stored_after = stored_after
+        self._tool_errors = tool_errors
+        self._polls: dict[str, int] = {}
+
+    def agent_metrics(self, harness: str) -> AgentMetrics | None:
+        self._polls[harness] = polls = self._polls.get(harness, 0) + 1
+        if polls <= 1 + self._stored_after:
+            return None
+        return AgentMetrics(harness, 2, 20.0, 24.0, tool_calls=6, tool_errors=self._tool_errors)
+
+    @property
+    def polls(self) -> int:
+        return sum(self._polls.values())
 
 
 class FakeTracing:

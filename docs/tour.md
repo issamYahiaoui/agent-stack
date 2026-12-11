@@ -122,7 +122,8 @@ same request again and compares the two runs:
   PASS  tape         replayed deterministically
   PASS  trail        trajectory written for evaluation
   PASS  beacon       trace visible in Beacon
-13/13 checks passed
+  PASS  beacon       metrics in Beacon
+14/14 checks passed
 ```
 
 The [full output](examples/tour-output.txt) has the detail line under each check.
@@ -141,6 +142,24 @@ lists runs, tool calls and LLM calls by those names, with token counts from the
 `gen_ai.usage.*` attributes:
 
 ![Agent Stack dashboard in Grafana](screenshots/dashboard.png)
+
+The last tour check reads Beacon's metrics. Tempo inside Beacon turns every span it receives
+into span metrics: a call count and a latency histogram per span name and status. The first
+row of the dashboard reads them: `invoke_agent` latency as p50 and p95 per harness, and the
+share of `execute_tool` spans with an error status. A tool call that fails, or that Countersign
+refuses, is an error span, so it counts. The numbers are counted since Beacon started.
+
+![invoke_agent latency, p50 and p95, after one tour](screenshots/metrics.png)
+
+```text
+  PASS  beacon       metrics in Beacon
+                     invoke_agent baseline: 2 runs, p50 96 ms, p95 125 ms; tool error rate 0% over 6 calls
+```
+
+The check notes how many runs Beacon had counted before the tour and waits (up to a minute;
+Tempo writes every 15 seconds) until the tour's two runs are added, so numbers from an earlier
+tour cannot pass it. [ADR 11](adr/0011-span-metrics.md) explains why the metrics come from the
+spans.
 
 ## 9. Trail: the score
 
@@ -199,7 +218,7 @@ harness Shootout does not know reads like this:
 ```text
   shootout     run completed                      PASS      FAIL
   x, shootout, run completed: http://shootout:8000/runs: HTTP 422: {"detail":"unknown harness 'x'; ..."}
-checks passed: smoke 5/5, baseline 8/8, x 0/1
+checks passed: smoke 5/5, baseline 9/9, x 0/1
 ```
 
 The stub Shootout runs one scripted plan whatever the harness, so with the stubs both columns
