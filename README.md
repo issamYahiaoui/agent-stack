@@ -93,7 +93,7 @@ flowchart LR
 1. `docker compose up` starts every service. The `stack` service waits until each health endpoint answers.
 2. `stack` opens a root span and sends the tour request to Shootout, twice.
 3. It validates both responses against contract C1 and checks each component's part: memory recalled over MCP, a retrieved chunk cited, every destructive call approved and verified, the prompt within budget, the two runs identical.
-4. It reads the trace back from Beacon's Tempo and checks for the GenAI spans.
+4. It reads the trace back from Beacon's Tempo and checks for the GenAI spans, then checks that Beacon counted the tour's runs in its span metrics: `invoke_agent` latency (p50, p95) and the `execute_tool` error rate, both on the dashboard.
 5. It writes the trajectory to a shared volume; the `trail` job scores it, and `make up` exits with Trail's exit code.
 6. Trail sends one `gen_ai.evaluation.result` event per assertion to Beacon, tagged with the git commit. The dashboard plots the score per commit over time, and `make evals` checks that the events arrived.
 
@@ -130,7 +130,7 @@ uv run stack tour --harness baseline --harness pydantic-ai   # the same, from th
   ledger       memory recalled over MCP           PASS      PASS
   countersign  destructive call approved          PASS      PASS
   ...
-checks passed: smoke 5/5, baseline 8/8, pydantic-ai 8/8
+checks passed: smoke 5/5, baseline 9/9, pydantic-ai 9/9
 ```
 
 Each harness gets its own trace and its own trajectory file, `stack-tour.<harness>.json`, so Trail can score both. A failed check prints its reason under the table. The stub Shootout runs the same scripted plan for every harness name, so with the stubs the columns agree by construction; the comparison means something with the real Shootout image.
@@ -147,6 +147,7 @@ Each harness gets its own trace and its own trajectory file, `stack-tour.<harnes
 - **The score as evaluation events** ([ADR 8](docs/adr/0008-evaluation-events.md)). Trail's result lands in Beacon beside the traces, one event per assertion with the commit attached, so the dashboard shows quality over time. The price is one more Loki query to keep in step with the attribute names, which a test does.
 - **Harnesses side by side** ([ADR 9](docs/adr/0009-harness-comparison.md)). `--harness` repeats; the smoke test runs once and each harness runs the full set of tour checks in its own trace. The default stays `baseline`, so the tour, its recordings and Trail's score per commit keep one meaning.
 - **Recording from a real provider** ([ADR 10](docs/adr/0010-recording-from-a-provider.md)). `make record` re-records the cassette through Tape and installs it only if a strict replay passes every check and Trail. The client keeps asking for `tour-model`, so replays and traces do not change shape; the provider's model name is kept beside the answer.
+- **Metrics from the spans** ([ADR 11](docs/adr/0011-span-metrics.md)). Run latency and tool error rate come from the span metrics Beacon's Tempo derives from the GenAI spans, so no service records metrics of its own. The price: the numbers are counted since Beacon started, not over a sliding window, and time to first token and token counts are not covered.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison

@@ -24,5 +24,7 @@ tour
   PASS  trail        trajectory written for evaluation
                      /work/out/trajectories/stack-tour.json
   PASS  beacon       trace visible in Beacon
-                     trace 3fe925c167fe044a3a7e668e7d1f07c3: 22 span names, GenAI spans present
-13/13 checks passed
+                     trace 9cd58e503dc74e43312e978c270ebab9: 22 span names, GenAI spans present
+  PASS  beacon       metrics in Beacon
+                     invoke_agent baseline: 2 runs, p50 96 ms, p95 125 ms; tool error rate 0% over 6 calls
+14/14 checks passed
