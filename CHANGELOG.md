@@ -1,3 +1,16 @@
+# [0.15.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.14.0...v0.15.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* **stubs:** a failed tool call is an error span with its error type ([d11b16e](https://github.com/issamYahiaoui/agent-stack/commit/d11b16e3a1c868d12b024c3826791fa7f2f30db7))
+
+
+### Features
+
+* **cli:** the tour checks that Beacon counted its runs in the span metrics ([0e05602](https://github.com/issamYahiaoui/agent-stack/commit/0e05602cbdafdef7e80dd01bc09a0e5788ec490f))
+* **ops:** dashboard panels for agent run latency and tool error rate ([2ea699e](https://github.com/issamYahiaoui/agent-stack/commit/2ea699e29c7281f718338427172202db33911706))
+
 # [0.14.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.13.0...v0.14.0) (2026-12-10)
 
 
