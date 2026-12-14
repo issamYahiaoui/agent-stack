@@ -13,7 +13,7 @@ Set Theme "GitHub Dark"
 Set TypingSpeed 35ms
 
 Hide
-Type "export NO_COLOR=1 UV_NO_PROGRESS=1; scripts/run_stubs.sh > /tmp/stubs.log 2>&1 & sleep 6; clear" Enter
+Type "export NO_COLOR=1 UV_NO_PROGRESS=1 STACK_LOG_LEVEL=warning; scripts/run_stubs.sh > /tmp/stubs.log 2>&1 & sleep 6; clear" Enter
 Sleep 7s
 Show
 

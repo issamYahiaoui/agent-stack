@@ -224,3 +224,44 @@ checks passed: smoke 5/5, baseline 9/9, x 0/1
 The stub Shootout runs one scripted plan whatever the harness, so with the stubs both columns
 pass the same way. Against the real Shootout image each harness takes its own path, and the
 table shows where they differ.
+
+## 12. Logs: every service under one trace id
+
+Every service and the `stack` CLI log JSON lines to stderr, one object per line. Each line has
+`time`, `level`, `service`, `logger`, `message`, `trace_id` and `span_id`, then its own fields.
+A line written while serving the tour carries the tour's trace id; a line written outside a
+request has `"trace_id": null`. These are the tour's lines from `make dev` and `make tour`,
+trimmed to a few keys:
+
+```text
+{"service": "stack",      "message": "trace started",      "trace_id": "2087dd481a39a26a12b15ebef0535458", "span": "stack tour"}
+{"service": "ledger",     "message": "memories recalled",  "trace_id": "2087dd481a39a26a12b15ebef0535458", "tool": "recall", "memories": 3}
+{"service": "gatekeeper", "message": "chunks retrieved",   "trace_id": "2087dd481a39a26a12b15ebef0535458", "k": 2, "chunks": ["c-1"]}
+{"service": "ledger",     "message": "memory forgotten",   "trace_id": "2087dd481a39a26a12b15ebef0535458", "memory_id": "m-7", "removed": true}
+{"service": "tape",       "message": "chat replayed",      "trace_id": "2087dd481a39a26a12b15ebef0535458", "mode": "replay"}
+{"service": "shootout",   "message": "agent run finished", "trace_id": "2087dd481a39a26a12b15ebef0535458", "steps": 3}
+{"service": "stack",      "message": "agent run finished", "trace_id": "2087dd481a39a26a12b15ebef0535458", "duration_ms": 283}
+```
+
+Ledger is called over MCP, so Shootout passes the trace context in the request's `_meta`.
+
+With the stack in compose the same lines also go to Beacon's Loki. The last dashboard panel
+shows them; open a line and the `trace_id` field links to the trace in Tempo. To check from the
+terminal that every service's lines arrived under one trace id:
+
+```bash
+make logs
+```
+
+```text
+  PASS  stack  lines under 1 trace id(s)
+  PASS  tape  lines under 1 trace id(s)
+  PASS  ledger  lines under 1 trace id(s)
+  PASS  gatekeeper  lines under 1 trace id(s)
+  PASS  shootout  lines under 1 trace id(s)
+  PASS  grafana  trace_id links to Tempo
+  PASS  all  one trace id shared by every service
+```
+
+The report on stdout does not change. To see only the report in a terminal, set
+`STACK_LOG_LEVEL=warning` or send stderr elsewhere (`make tour 2>/dev/null`).

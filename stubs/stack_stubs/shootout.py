@@ -4,6 +4,7 @@ Plan: recall from Ledger over MCP, retrieve from Gatekeeper, forget outdated mem
 through Countersign, fit the context with Tailor, answer through Tape (contract C4).
 """
 
+import logging
 import os
 import time
 import uuid
@@ -14,6 +15,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from mcp import Client
+from mcp_types import RequestParamsMeta
 from opentelemetry.trace import SpanKind
 
 from agent_stack.adapters.contracts import ApprovalDecision, RunRequest
@@ -26,6 +28,8 @@ from stack_stubs.approvals import (
 from stack_stubs.countersign import Countersign, NotApprovedError
 from stack_stubs.tailor import fit
 from stack_stubs.telemetry import mark_error, outgoing_headers, server_span, tracer
+
+log = logging.getLogger("stack_stubs.shootout")
 
 SYSTEM = "Answer from the memories and documents in the context. Cite their ids."
 
@@ -78,10 +82,12 @@ class Recorder:
                 result = await call()
             except NotApprovedError as exc:
                 error = str(exc)
+                log.warning("tool call refused", extra={"fields": {"tool": name, "error": error}})
                 result = {"countersign": exc.stamp} if exc.stamp else {}
                 mark_error(span, exc)
             except httpx.HTTPError as exc:
                 error = str(exc)
+                log.error("tool call failed", extra={"fields": {"tool": name, "error": error}})
                 mark_error(span, exc)
         self.steps.append(
             {
@@ -107,7 +113,9 @@ async def run_agent(
     async with Client(settings.ledger_mcp_url) as ledger:
 
         async def mcp(tool: str, args: dict[str, Any]) -> dict[str, Any]:
-            result = await ledger.call_tool(tool, args, meta={"session": run_id})
+            # The W3C trace context rides in `_meta`, so Ledger logs under this trace.
+            meta = RequestParamsMeta(session=run_id, **outgoing_headers())
+            result = await ledger.call_tool(tool, args, meta=meta)
             return dict(result.structured_content or {})
 
         memories = (
@@ -142,6 +150,8 @@ async def run_agent(
     fitted = fit(SYSTEM, body.prompt, records, body.context_budget)
     completion = await _chat(http, settings, fitted.messages)
     usage = completion.get("usage", {})
+    fields = {"harness": body.harness, "run_id": run_id, "steps": len(rec.steps)}
+    log.info("agent run finished", extra={"fields": fields})
     return {
         "schema_version": "1",
         "run_id": run_id,
@@ -223,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 try:
                     return await run_agent(body, config, countersign, http)
                 except httpx.HTTPError as exc:
+                    log.error("agent run failed", extra={"fields": {"error": str(exc)}})
                     raise HTTPException(502, f"upstream failed: {exc}") from exc
 
     return app

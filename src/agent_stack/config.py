@@ -28,6 +28,9 @@ class StackSettings(BaseSettings):
     )
     """The commit Trail's evaluation events carry, which `stack evals` looks for."""
 
+    log_level: Literal["debug", "info", "warning", "error"] = "info"
+    """JSON log lines on stderr at this level and above; the report on stdout is unaffected."""
+
     def run_timeout_seconds(self) -> float:
         """How long one run may take: in manual mode it includes waiting for a person."""
         if self.countersign_approver == "manual":

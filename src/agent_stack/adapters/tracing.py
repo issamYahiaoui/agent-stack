@@ -1,5 +1,6 @@
 """Root span for the tour, exported over OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is set."""
 
+import logging
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -9,6 +10,8 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+log = logging.getLogger(__name__)
 
 
 class OtelTracing:
@@ -21,6 +24,7 @@ class OtelTracing:
     @contextmanager
     def root(self, name: str) -> Generator[str]:
         with self._tracer.start_as_current_span(name) as span:
+            log.info("trace started", extra={"fields": {"span": name}})
             yield format(span.get_span_context().trace_id, "032x")
         self._provider.force_flush()
 

@@ -1,11 +1,14 @@
 """Stub of rag-pr-gate: a keyword retriever over three documents."""
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
 
 from agent_stack.adapters.contracts import Chunk, RetrieveRequest, RetrieveResponse
 from stack_stubs.telemetry import server_span
+
+log = logging.getLogger("stack_stubs.gatekeeper")
 
 CORPUS: tuple[Chunk, ...] = (
     Chunk(
@@ -53,6 +56,9 @@ def create_app() -> FastAPI:
     @app.post("/retrieve")
     def retrieve_route(body: RetrieveRequest, request: Request) -> RetrieveResponse:
         with server_span("retrieve", request.headers):
-            return retrieve(body)
+            response = retrieve(body)
+            fields = {"k": body.k, "chunks": [c.id for c in response.chunks]}
+            log.info("chunks retrieved", extra={"fields": fields})
+            return response
 
     return app

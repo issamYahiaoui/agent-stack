@@ -96,6 +96,7 @@ flowchart LR
 4. It reads the trace back from Beacon's Tempo and checks for the GenAI spans, then checks that Beacon counted the tour's runs in its span metrics: `invoke_agent` latency (p50, p95) and the `execute_tool` error rate, both on the dashboard.
 5. It writes the trajectory to a shared volume; the `trail` job scores it, and `make up` exits with Trail's exit code.
 6. Trail sends one `gen_ai.evaluation.result` event per assertion to Beacon, tagged with the git commit. The dashboard plots the score per commit over time, and `make evals` checks that the events arrived.
+7. Every service and the CLI log JSON lines to stderr, each with the trace id of the request it was serving, and send them to Beacon's Loki. The last dashboard panel shows them, each line linked to its trace; `make logs` checks they arrived.
 
 The full walk-through, with the real payloads and screenshots: [`docs/tour.md`](docs/tour.md).
 
@@ -148,6 +149,7 @@ Each harness gets its own trace and its own trajectory file, `stack-tour.<harnes
 - **Harnesses side by side** ([ADR 9](docs/adr/0009-harness-comparison.md)). `--harness` repeats; the smoke test runs once and each harness runs the full set of tour checks in its own trace. The default stays `baseline`, so the tour, its recordings and Trail's score per commit keep one meaning.
 - **Recording from a real provider** ([ADR 10](docs/adr/0010-recording-from-a-provider.md)). `make record` re-records the cassette through Tape and installs it only if a strict replay passes every check and Trail. The client keeps asking for `tour-model`, so replays and traces do not change shape; the provider's model name is kept beside the answer.
 - **Metrics from the spans** ([ADR 11](docs/adr/0011-span-metrics.md)). Run latency and tool error rate come from the span metrics Beacon's Tempo derives from the GenAI spans, so no service records metrics of its own. The price: the numbers are counted since Beacon started, not over a sliding window, and time to first token and token counts are not covered.
+- **JSON logs with the trace id** ([ADR 12](docs/adr/0012-json-logs-with-trace-id.md)). Each line carries the id of the trace it was written in, taken from the current span, so the lines of every service for one request are one Loki query away and link to the trace. The CLI keeps its report on stdout and logs to stderr. The price: Shootout has to carry the trace context to Ledger in the MCP `_meta`, and the real images' lines show up only if they send logs over OTLP too.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
@@ -177,6 +179,7 @@ make lint typecheck test
 make dev                # the stubs as local processes; then `make tour` in another shell
 make bench stats        # regenerate the numbers above
 make up-stubs evals     # the stack with stubs, then Trail's evaluation events read back from Beacon
+make logs               # with the stack up: every service's log lines in Loki, under one trace id
 make compare            # with the stack up: the tour through two harnesses, side by side
 make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
 make site links browser # the Cloudflare site, its playground links, and the index page in Chromium

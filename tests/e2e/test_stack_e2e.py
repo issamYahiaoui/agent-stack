@@ -1,5 +1,6 @@
 """Start every stub as a process, wire them like compose does, and run the tour."""
 
+import json
 import threading
 import time
 from collections.abc import Generator
@@ -196,3 +197,26 @@ def test_stack_approve_with_nothing_waiting_fails(
 ) -> None:
     monkeypatch.setenv("STACK_SHOOTOUT_URL", manual_stack["shootout"])
     assert main(["--no-color", "approve", "0123456789ab"]) == 1
+
+
+def test_every_stub_logs_json_lines_carrying_the_tour_trace_id(tmp_path: Path) -> None:
+    """Each stub's stderr is JSON lines only, and the lines written while serving the tour
+    carry the tour's trace id: Ledger's too, which gets it through the MCP `_meta`."""
+    roles = ("tape", "ledger", "gatekeeper", "shootout")
+    with stub_stack(log_dir=tmp_path) as urls, httpx.Client() as client:
+        services = [c for c in probed() if c.key != "beacon"]
+        assert run_smoke(HttpHealthProbe(urls, client), services, SystemClock(), 30, 0.2).passed
+        result = run_tour(
+            HttpAgentRunner(urls["shootout"], client),
+            TourTask(),
+            tracing=OtelTracing(),
+            clock=SystemClock(),
+        )
+    assert result.report.passed, result.report.failures
+    for role in roles:
+        lines = [json.loads(line) for line in (tmp_path / f"{role}.log").read_text().splitlines()]
+        assert lines, f"{role} logged nothing"
+        assert all(line["service"] == role and "trace_id" in line for line in lines)
+        traced = [line for line in lines if line["trace_id"] == result.trace_id]
+        assert traced, f"{role} logged no line under the tour's trace {result.trace_id}"
+        assert any(line["logger"].startswith("stack_stubs.") for line in traced)

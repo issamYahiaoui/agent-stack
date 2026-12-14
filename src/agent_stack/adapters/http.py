@@ -1,6 +1,7 @@
 """HTTP adapters: health probes, the Shootout runner, and Beacon's traces, metrics, evaluations."""
 
 import json
+import logging
 import math
 
 import httpx
@@ -21,6 +22,8 @@ from agent_stack.domain.evaluations import EvaluationResult
 from agent_stack.domain.metrics import AgentMetrics
 from agent_stack.domain.tour import TourTask
 from agent_stack.domain.trajectory import Trajectory
+
+log = logging.getLogger(__name__)
 
 
 class HttpHealthProbe:
@@ -48,6 +51,25 @@ class HttpAgentRunner:
         self._timeout = timeout_seconds
 
     def run(self, task: TourTask) -> Trajectory:
+        """One run; logs its outcome inside the caller's trace, so the line links to it."""
+        try:
+            trajectory = self._run(task)
+        except RuntimeError as error:
+            log.error(
+                "agent run failed", extra={"fields": {"harness": task.harness, "error": str(error)}}
+            )
+            raise
+        fields = {
+            "harness": trajectory.harness,
+            "run_id": trajectory.run_id,
+            "steps": len(trajectory.steps),
+            "stop_reason": trajectory.stop_reason,
+            "duration_ms": trajectory.duration_ms,
+        }
+        log.info("agent run finished", extra={"fields": fields})
+        return trajectory
+
+    def _run(self, task: TourTask) -> Trajectory:
         body = RunRequest(
             task_id=task.task_id,
             harness=task.harness,
