@@ -52,6 +52,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
       - name: The real compose file is valid
         run: docker compose config --quiet
       - name: docker compose up with the stubs; exits with Trail's result
