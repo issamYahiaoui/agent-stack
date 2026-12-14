@@ -24,7 +24,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Tables: one row per span of the tour request. `invoke_agent` comes from Shootout, `execute_tool` from each tool call, `chat` from the LLM call through Tape. Latency and tool error rate are span metrics Tempo derives from those spans, counted since Beacon started. The last two panels are Trail's `gen_ai.evaluation.result` events, with the commit each run evaluated. Run `make tour` and refresh; see `docs/tour.md`."
+        "content": "Tables: one row per span of the tour request. `invoke_agent` comes from Shootout, `execute_tool` from each tool call, `chat` from the LLM call through Tape. Latency and tool error rate are span metrics Tempo derives from those spans, counted since Beacon started. Then Trail's `gen_ai.evaluation.result` events, with the commit each run evaluated, and last the log lines of every service, each linked to its trace. Run `make tour` and refresh; see `docs/tour.md`."
       }
     },
     {
@@ -353,6 +353,39 @@
           },
           "queryType": "range",
           "expr": "{service_name=\"trail\"} | gen_ai_evaluation_name != \"\""
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Log lines of every service, each linked to its trace",
+      "description": "JSON log lines from the stack CLI and each service, with a trace id. Open a line and follow the Trace link on trace_id to the trace in Tempo.",
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "queryType": "range",
+          "expr": "{service_name=~\"stack|tape|ledger|gatekeeper|shootout\"} | trace_id != \"\""
         }
       ]
     }

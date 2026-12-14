@@ -110,7 +110,12 @@ def test_trail_sends_the_events_over_otlp_before_it_exits(
 def test_the_dashboard_reads_the_attributes_trail_sends() -> None:
     """Loki keeps OTLP attributes as structured metadata, with dots turned into underscores."""
     dashboard = json.loads((ROOT / "ops" / "grafana" / "agent-stack.json").read_text())
-    loki = [p for p in dashboard["panels"] if p.get("datasource", {}).get("type") == "loki"]
+    loki = [
+        p
+        for p in dashboard["panels"]
+        if p.get("datasource", {}).get("type") == "loki"
+        and 'service_name="trail"' in p["targets"][0]["expr"]
+    ]
     assert {p["type"] for p in loki} == {"timeseries", "logs"}
     sent = next(trail.evaluation_events({"t.json": {"completed": True}}, COMMIT))
     label = {key: key.replace(".", "_") for key in sent}

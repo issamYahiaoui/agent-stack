@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs compare evals contract record down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
+.PHONY: dev up up-stubs compare evals logs contract record down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -31,6 +31,9 @@ compare:        ## after `make up` or `make up-stubs`: the tour through each of 
 
 evals:          ## after `make up` or `make up-stubs`: Trail's evaluation events are in Beacon
 	docker compose run --rm --no-deps -e STACK_WAIT_SECONDS=60 stack evals
+
+logs:           ## after `make up` or `make up-stubs`: every service's log lines are in Loki, linked to traces
+	uv run python scripts/check_logs.py
 
 contract:       ## the real images (needs a registry login): which PLACEHOLDERs they confirm
 	scripts/contract_test.sh out/contract
