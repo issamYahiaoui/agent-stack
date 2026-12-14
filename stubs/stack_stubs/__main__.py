@@ -6,6 +6,7 @@ from pathlib import Path
 
 import uvicorn
 
+from agent_stack.adapters.logs import configure_logging
 from stack_stubs import telemetry
 
 ROLES = ("tape", "ledger", "gatekeeper", "shootout", "trail")
@@ -17,6 +18,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("directory", nargs="?", default="/trajectories")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args(argv)
+    configure_logging(args.role)
     if args.role == "trail":
         from stack_stubs.trail import main as trail  # noqa: PLC0415 - role-specific import
 
@@ -28,6 +30,8 @@ def main(argv: list[str]) -> int:
         port=args.port,
         factory=True,
         log_level="warning",
+        log_config=None,  # uvicorn's own records go through the JSON lines set up above
+        access_log=False,  # each route logs its own line, inside its trace
     )
     return 0
 

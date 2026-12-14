@@ -1,6 +1,7 @@
 """Stub of agent-trajectory-evals: assertions on what the agent did, over a folder of C1 files."""
 
 import json
+import logging
 import os
 import sys
 from collections.abc import Callable, Iterator, Mapping
@@ -16,6 +17,8 @@ from stack_stubs import telemetry
 Assertion = tuple[str, Callable[[TrajectoryModel], bool]]
 
 DESTRUCTIVE = {"forget"}
+
+log = logging.getLogger("stack_stubs.trail")
 
 
 def _cited(t: TrajectoryModel) -> bool:
@@ -86,12 +89,14 @@ def _send(results: Mapping[str, Mapping[str, bool]]) -> None:
         if logger is not None:
             sent = emit(logger, results, commit)
             print(f"trail: sent {sent} {EVENT_NAME} events for commit {commit[:12]}")
+            log.info("evaluation events sent", extra={"fields": {"events": sent, "commit": commit}})
 
 
 def main(directory: Path) -> int:
     results = evaluate(directory)
     if not results:
         print(f"trail: no trajectories in {directory}")
+        log.error("no trajectories", extra={"fields": {"directory": str(directory)}})
         return 1
     passed = sum(all(r.values()) for r in results.values())
     for name, checks in results.items():
@@ -99,6 +104,8 @@ def main(directory: Path) -> int:
             print(f"  {'PASS' if ok else 'FAIL'}  {name}  {assertion}")
     score = passed / len(results)
     print(f"trail: {passed}/{len(results)} trajectories passed, score {score:.2f}")
+    fields = {"passed": passed, "trajectories": len(results), "score": score}
+    log.info("trajectories evaluated", extra={"fields": fields})
     (directory / "trail-report.out").write_text(
         json.dumps({"score": score, "results": results}, indent=2) + "\n"
     )

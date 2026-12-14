@@ -4,7 +4,7 @@ import os
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 
-from opentelemetry import propagate, trace
+from opentelemetry import context, propagate, trace
 from opentelemetry._logs import Logger
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -58,6 +58,18 @@ def server_span(name: str, headers: Mapping[str, str], **attributes: str | int) 
         name, context=context, kind=SpanKind.SERVER, attributes=attributes
     ) as span:
         yield span
+
+
+@contextmanager
+def continued(carrier: Mapping[str, object] | None) -> Generator[None]:
+    """Join the caller's trace from a W3C carrier (MCP `_meta`) without opening a span,
+    so log lines carry the caller's trace id."""
+    values = {k: v for k, v in (carrier or {}).items() if isinstance(v, str)}
+    token = context.attach(propagate.extract(values))
+    try:
+        yield
+    finally:
+        context.detach(token)
 
 
 def outgoing_headers() -> dict[str, str]:

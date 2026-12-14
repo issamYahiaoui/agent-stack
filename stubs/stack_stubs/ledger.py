@@ -4,12 +4,15 @@ Memory is scoped by the `session` key in the MCP request `_meta`, so each run st
 from the same seed and replays stay deterministic.
 """
 
+import logging
 from typing import Any
 
 from mcp.server.mcpserver import Context, MCPServer
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+
+from stack_stubs.telemetry import continued
 
 SEED: tuple[dict[str, str], ...] = (
     {
@@ -19,6 +22,8 @@ SEED: tuple[dict[str, str], ...] = (
     {"id": "m-7", "text": "Retry policy: no retries at all (superseded by m-12)."},
     {"id": "m-3", "text": "The on-call rotation changes every Monday."},
 )
+
+log = logging.getLogger("stack_stubs.ledger")
 
 
 class Store:
@@ -48,6 +53,9 @@ def create_server(store: Store) -> MCPServer:
             if score:
                 scored.append({**memory, "score": score})
         scored.sort(key=lambda m: -m["score"])
+        with continued(ctx.request_context.meta):
+            fields = {"tool": "recall", "session": _session(ctx), "memories": len(scored)}
+            log.info("memories recalled", extra={"fields": fields})
         return {"memories": scored}
 
     @server.tool()
@@ -55,6 +63,9 @@ def create_server(store: Store) -> MCPServer:
         """Delete a memory. Destructive: callers must hold an approval."""
         removed = store.memories(_session(ctx)).pop(memory_id, None)
         store.log.append({"op": "forget", "id": memory_id, "reason": reason})
+        with continued(ctx.request_context.meta):
+            fields = {"tool": "forget", "memory_id": memory_id, "removed": removed is not None}
+            log.info("memory forgotten", extra={"fields": fields})
         return {"forgotten": memory_id if removed else None, "reason": reason}
 
     @server.custom_route("/healthz", methods=["GET"])

@@ -8,6 +8,7 @@ a deterministic local responder.
 
 import hashlib
 import json
+import logging
 import os
 import re
 from collections.abc import Callable
@@ -19,6 +20,8 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 
 from stack_stubs.telemetry import server_span
+
+log = logging.getLogger("stack_stubs.tape")
 
 
 class Message(BaseModel):
@@ -169,10 +172,13 @@ def create_app(cassette_path: Path, record: bool, responder: Responder = respond
     def chat(body: ChatRequest, request: Request) -> dict[str, Any]:
         key = request_key(body)
         with server_span("tape replay", request.headers, **{"tape.request_sha256": key}):
+            fields = {"request_sha256": key[:12], "mode": "record" if record else "replay"}
             if key in cassette.interactions:
+                log.info("chat replayed", extra={"fields": fields})
                 stats["replayed"] += 1
                 return cassette.interactions[key]["response"]
             if not record:
+                log.warning("no recording", extra={"fields": fields})
                 stats["misses"] += 1
                 raise HTTPException(404, f"no recording for request {key[:12]}")
             try:
@@ -185,6 +191,7 @@ def create_app(cassette_path: Path, record: bool, responder: Responder = respond
                 "response": response,
             }
             cassette.save()
+            log.info("chat recorded", extra={"fields": fields})
             stats["recorded"] += 1
             return response
 
