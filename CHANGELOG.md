@@ -1,3 +1,12 @@
+# [0.16.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.15.0...v0.16.0) (2026-12-14)
+
+
+### Features
+
+* **cli:** structured JSON log lines on stderr, each with its trace id ([bd1919f](https://github.com/issamYahiaoui/agent-stack/commit/bd1919f6705d7b1a8b499a583f9ee6afa338a065))
+* **ops:** a Loki panel of every service's log lines, linked to the trace ([6419952](https://github.com/issamYahiaoui/agent-stack/commit/64199528a10a863103762a1a2792be4d9cad7f67))
+* **stubs:** every stub logs JSON lines under the caller's trace ([4938a80](https://github.com/issamYahiaoui/agent-stack/commit/4938a801597b243dbb52df32008023ea16c8c710))
+
 # [0.15.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.14.0...v0.15.0) (2026-12-11)
 
 
