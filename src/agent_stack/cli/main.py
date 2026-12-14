@@ -1,6 +1,7 @@
 """`stack`: smoke-test the composed stack and follow one request through it."""
 
 import argparse
+import logging
 import sys
 import threading
 from collections.abc import Generator, Sequence
@@ -28,6 +29,7 @@ from agent_stack.adapters.http import (
     PrometheusMetricStore,
     TempoTraceStore,
 )
+from agent_stack.adapters.logs import configure_logging
 from agent_stack.adapters.tracing import OtelTracing
 from agent_stack.application.approvals import announce_pending, decide
 from agent_stack.application.evaluations import check_evaluations
@@ -49,6 +51,8 @@ from agent_stack.domain.comparison import Comparison, HarnessError, harness_list
 from agent_stack.domain.components import probed
 from agent_stack.domain.tour import TourTask
 
+log = logging.getLogger("agent_stack.cli")
+
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
@@ -59,6 +63,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "contracts":
         return _contracts(Path(args.report), args.trail_passed, args.evals_passed)
     settings = StackSettings()
+    configure_logging("stack", level=settings.log_level)
     if args.command == "evals":
         report = _evals(settings, args.commit or settings.git_commit, args.fake)
         print(report_text(report, color))
@@ -89,6 +94,15 @@ def _run_checks(args: argparse.Namespace, settings: StackSettings, color: bool) 
 
 
 def _finish(report: Report, report_file: str | None) -> int:
+    fields = {
+        "report": report.title,
+        "passed": report.passed,
+        "checks": len(report.checks),
+        "failed": [f"{c.component}: {c.name}" for c in report.failures],
+    }
+    log.log(
+        logging.INFO if report.passed else logging.ERROR, "checks done", extra={"fields": fields}
+    )
     if report_file:
         write_report(report, Path(report_file))
     return 0 if report.passed else 1
