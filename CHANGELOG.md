@@ -1,3 +1,10 @@
+# [0.17.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.16.0...v0.17.0) (2026-12-15)
+
+
+### Features
+
+* **bench:** make bench-compose times docker compose up to a passing smoke test ([c0782eb](https://github.com/issamYahiaoui/agent-stack/commit/c0782ebed426daa9aab90009c17f02ec2723fad7))
+
 # [0.16.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.15.0...v0.16.0) (2026-12-14)
 
 
