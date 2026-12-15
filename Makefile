@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs compare evals logs contract record down smoke tour test lint typecheck format stats stats-check bench demo walkthrough site links browser screenshots
+.PHONY: dev up up-stubs compare evals logs contract record down smoke tour test lint typecheck format stats stats-check bench bench-compose demo walkthrough site links browser screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -70,6 +70,11 @@ format:
 
 bench:          ## performance rows: bench/results/bench.json
 	PYTHONPATH=stubs uv run python scripts/bench.py
+
+bench-compose:  ## cold start: `up` to a passing smoke test, 30 runs: bench/results/compose.json
+	docker compose $(STUBS) build shootout
+	docker compose $(STUBS) pull --quiet beacon
+	PYTHONPATH=stubs:scripts uv run python scripts/bench_compose.py
 
 stats:          ## size, tests, deps, image size: bench/results/stats.json, then the README table
 	uv run python scripts/stats.py measure
