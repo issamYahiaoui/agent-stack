@@ -132,6 +132,32 @@ jobs:
             bench/results/
             README.md
 
+  cold-start:
+    name: Cold start, up to a passing smoke test (artifact)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: 30 runs of docker compose up until every health check passes
+        run: make bench-compose
+      - name: Summary
+        run: >
+          jq -r '"Cold start p50 \(.cold_start.p50_s) s, p95 \(.cold_start.p95_s) s over
+          \(.runs) runs on \(.machine)"' bench/results/compose.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs
+        if: failure()
+        run: docker compose -f docker-compose.yml -f compose.stubs.yml logs --no-color
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cold-start
+          path: bench/results/compose.json
+      - if: always()
+        run: make down
+
   site:
     name: Build the Cloudflare site
     runs-on: ubuntu-latest
