@@ -45,6 +45,11 @@ def _cpu() -> str:
     return f"{platform.processor() or platform.machine()} x{os.cpu_count()}"
 
 
+def machine() -> str:
+    """CPU, OS and Python version, as every benchmark result states it."""
+    return f"{_cpu()}, {platform.system()}, Python {platform.python_version()}"
+
+
 def _ms(samples: list[float]) -> dict[str, float]:
     q = statistics.quantiles(samples, n=100, method="inclusive")
     return {"p50_ms": round(q[49], 3), "p95_ms": round(q[94], 3)}
@@ -97,7 +102,7 @@ def main() -> None:
     result = {
         "date": datetime.now(UTC).date().isoformat(),
         "commit": commit,
-        "machine": f"{_cpu()}, {platform.system()}, Python {platform.python_version()}",
+        "machine": machine(),
         "warmup": WARMUP,
         "runs": RUNS,
         "fake_delay_ms": FAKE_DELAY_S * 1000,
