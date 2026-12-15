@@ -89,6 +89,7 @@ def measure() -> None:
 def table() -> str:
     stats = json.loads((RESULTS / "stats.json").read_text())
     bench = json.loads((RESULTS / "bench.json").read_text())
+    compose = json.loads((RESULTS / "compose.json").read_text())
     src = stats["loc_source"]
     loc = ", ".join(f"{n} {lang}" for lang, n in sorted(src.items(), key=lambda kv: -kv[1]))
     tests, images = stats["tests"], stats["images_mb"]
@@ -120,16 +121,28 @@ def table() -> str:
             f"p50 {req['p50_ms']} ms, p95 {req['p95_ms']} ms",
             f"`POST /runs`: MCP recall, retrieve, countersigned forget, replayed chat; {runs}",
         ),
+        _cold_start_row(compose),
     ]
     lines = ["| Metric | Value | How it was measured |", "|---|---|---|"]
     lines += [f"| {a} | {b} | {c} |" for a, b, c in rows]
     lines.append("")
     lines.append(
         f"Stats at commit `{stats['commit']}`; benchmark at commit `{bench['commit']}` "
-        f"on {bench['machine']}, {bench['date']}. Raw results: "
-        "[`bench/results/`](bench/results/). Regenerate with `make bench stats`."
+        f"on {bench['machine']}, {bench['date']}; cold start at commit `{compose['commit']}` "
+        f"on {compose['machine']}, Docker {compose['docker']}, {compose['date']}. Raw results: "
+        "[`bench/results/`](bench/results/). Regenerate with `make bench bench-compose stats`."
     )
     return "\n".join(lines)
+
+
+def _cold_start_row(compose: dict[str, Any]) -> tuple[str, str, str]:
+    cold = compose["cold_start"]
+    return (
+        "Cold start, `up` to a passing smoke test",
+        f"p50 {cold['p50_s']} s, p95 {cold['p95_s']} s",
+        "`make bench-compose`: stub stack from stopped, images already local, "
+        f"{compose['runs']} runs after {compose['warmup']} warm-up",
+    )
 
 
 def _rendered(readme: str) -> str:

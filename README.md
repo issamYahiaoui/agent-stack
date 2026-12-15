@@ -47,8 +47,9 @@ The time one request takes through the composed stack: Shootout calls Ledger ove
 | Docker images | `agent-stack:local` 214.1 MB, `agent-stack-stubs:local` 257.1 MB | `docker image inspect`, uncompressed |
 | Tour check overhead | p50 0.581 ms, p95 0.692 ms | fake Shootout with a fixed 10 ms delay subtracted, 50 runs after 5 warm-up |
 | One request through the stub stack | p50 85.149 ms, p95 121.972 ms | `POST /runs`: MCP recall, retrieve, countersigned forget, replayed chat; 50 runs after 5 warm-up |
+| Cold start, `up` to a passing smoke test | p50 4.87 s, p95 5.61 s | `make bench-compose`: stub stack from stopped, images already local, 30 runs after 2 warm-up |
 
-Stats at commit `3a0322f`; benchmark at commit `00cdf9b` on Intel(R) Xeon(R) Processor @ 2.30GHz x4, Linux, Python 3.12.3, 2026-12-01. Raw results: [`bench/results/`](bench/results/). Regenerate with `make bench stats`.
+Stats at commit `3a0322f`; benchmark at commit `00cdf9b` on Intel(R) Xeon(R) Processor @ 2.30GHz x4, Linux, Python 3.12.3, 2026-12-01; cold start at commit `2319882` on Intel(R) Xeon(R) Processor @ 2.30GHz x4, Linux, Python 3.12.3, Docker 29.9.3, 2026-12-15. Raw results: [`bench/results/`](bench/results/). Regenerate with `make bench bench-compose stats`.
 <!-- NUMBERS:END -->
 
 ## Components
@@ -178,6 +179,7 @@ uv sync                 # Python 3.12, dev tools included
 make lint typecheck test
 make dev                # the stubs as local processes; then `make tour` in another shell
 make bench stats        # regenerate the numbers above
+make bench-compose      # the cold start row: 30 runs of `up` to a passing smoke test
 make up-stubs evals     # the stack with stubs, then Trail's evaluation events read back from Beacon
 make logs               # with the stack up: every service's log lines in Loki, under one trace id
 make compare            # with the stack up: the tour through two harnesses, side by side
