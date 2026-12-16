@@ -80,14 +80,19 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v7
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        with:
+          node-version: 22
       - name: Build the site
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: uv sync --locked && make site
-      # wrangler-action installs wrangler with the repo's package manager (pnpm here).
-      - name: Enable pnpm
+      # The Worker bundles @cloudflare/containers from node_modules; wrangler builds the
+      # container image from stubs/Dockerfile with the runner's Docker and pushes it.
+      - name: Install the Worker's dependencies
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        run: corepack enable
-      - name: Deploy to Cloudflare Workers (static assets)
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Deploy to Cloudflare Workers (static assets, and the live stack in a Container)
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         uses: cloudflare/wrangler-action@v4
@@ -99,15 +104,14 @@ jobs:
       - name: Smoke test the live site
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: scripts/smoke_site.sh "${{ steps.deploy.outputs.deployment-url }}"
-      - uses: actions/setup-node@v7
+      - name: The tour against the live stack (every check but Beacon's traces)
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        with:
-          node-version: 22
+        run: scripts/smoke_live.sh "${{ steps.deploy.outputs.deployment-url }}"
       - name: The live index page in a browser
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         env:
           SITE_URL: ${{ steps.deploy.outputs.deployment-url }}
-        run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && make browser
+        run: pnpm exec playwright install --with-deps chromium && make browser
       - name: Report a failed deploy on the release
         if: failure()
         env:

@@ -38,6 +38,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable && pnpm install --frozen-lockfile
       - run: uv sync --locked
       - run: make lint typecheck test
       - name: README numbers match the committed results
@@ -70,6 +74,35 @@ jobs:
         run: docker compose -f docker-compose.yml -f compose.stubs.yml logs --no-color
       - if: always()
         run: make down
+
+  live:
+    name: The live container image, and the Worker bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable && pnpm install --frozen-lockfile && uv sync --locked
+      - name: Build the stubs image the Worker deploys, and start it with its default command
+        run: |
+          docker build -f stubs/Dockerfile -t agent-stack-live:ci .
+          docker run -d --name live -p 8080:8080 -p 8001:8001 -p 8002:8002 -p 8000:8000 agent-stack-live:ci
+      - name: The tour through that one container (everything but Beacon)
+        env:
+          STACK_WAIT_SECONDS: "60"
+          STACK_TRAJECTORIES_DIR: out/live
+        run: uv run stack --no-color tour --no-traces
+      - name: The Worker, its bindings and the container image build (no deploy)
+        run: make site && pnpm exec wrangler deploy --dry-run --outdir out/worker
+      - name: Logs
+        if: failure()
+        run: docker logs live
+      - if: always()
+        run: docker rm -f live
 
   contract:
     # Backlog: contract test against the real sibling images. Runs only when GHCR_TOKEN (a
