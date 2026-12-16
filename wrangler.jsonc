@@ -1,11 +1,41 @@
-// Static site on Cloudflare Workers static assets: docs, the demo and the walkthrough video.
-// Built by `make site` into site/dist and deployed only by CI (.github/workflows/release.yml).
+// The Cloudflare Worker: the static site (docs, the demo and the walkthrough video, built by
+// `make site` into site/dist) and the live stack under /live/, which forwards the tour's
+// requests to the contract stubs in one Cloudflare Container (worker/index.ts).
+// Deployed only by CI (.github/workflows/release.yml).
 {
   "name": "agent-stack",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./site/dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
-  }
+    "html_handling": "auto-trailing-slash",
+    // Everything else is a static file and never runs the Worker.
+    "run_worker_first": ["/live/*"],
+  },
+  "containers": [
+    {
+      "name": "agent-stack-live",
+      "class_name": "LiveStack",
+      "image": "./stubs/Dockerfile",
+      "image_build_context": ".",
+      // One small instance for everyone: the stubs replay a cassette and spend no tokens.
+      "instance_type": "lite",
+      "max_instances": 1,
+    },
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE_STACK", "class_name": "LiveStack" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveStack"] }],
+  // Per client address: a tour sends two runs per harness and a few health probes.
+  "ratelimits": [
+    { "name": "LIVE_RUNS_LIMIT", "namespace_id": "1701", "simple": { "limit": 10, "period": 60 } },
+    {
+      "name": "LIVE_PROBES_LIMIT",
+      "namespace_id": "1702",
+      "simple": { "limit": 120, "period": 60 },
+    },
+  ],
 }

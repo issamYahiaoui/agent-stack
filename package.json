@@ -1,15 +1,24 @@
 {
   "name": "agent-stack-tooling",
   "private": true,
-  "description": "Release, commit-message and demo tooling. The project itself is Python (pyproject.toml).",
+  "description": "Release, commit-message and demo tooling, and the Cloudflare Worker (worker/). The project itself is Python (pyproject.toml).",
   "packageManager": "pnpm@10.18.3",
   "devDependencies": {
+    "@cloudflare/containers": "0.3.7",
+    "@cloudflare/workers-types": "5.20261214.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
     "@semantic-release/changelog": "7.0.0",
     "@semantic-release/exec": "7.1.0",
     "@semantic-release/git": "11.0.1",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
     "playwright": "1.63.0",
-    "semantic-release": "25.0.5"
+    "prettier": "3.10.3",
+    "semantic-release": "25.0.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "wrangler": "4.150.0"
   }
 }
