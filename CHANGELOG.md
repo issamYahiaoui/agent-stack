@@ -1,3 +1,11 @@
+# [0.18.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.17.0...v0.18.0) (2026-12-16)
+
+
+### Features
+
+* **stubs:** python -m stack_stubs all runs every service stub in one container ([6ae38f0](https://github.com/issamYahiaoui/agent-stack/commit/6ae38f09b07fe4be44af887dca60df97c206d7ab))
+* **worker:** the live stack, the tour's endpoints forwarded to a Cloudflare Container ([519db0e](https://github.com/issamYahiaoui/agent-stack/commit/519db0ea7d09cfbc7bd1664cb60426140b936ab2))
+
 # [0.17.0](https://github.com/issamYahiaoui/agent-stack/compare/v0.16.0...v0.17.0) (2026-12-15)
 
 
