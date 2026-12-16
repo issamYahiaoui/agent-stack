@@ -265,3 +265,18 @@ make logs
 
 The report on stdout does not change. To see only the report in a terminal, set
 `STACK_LOG_LEVEL=warning` or send stderr elsewhere (`make tour 2>/dev/null`).
+
+## Live: the same tour on Cloudflare
+
+The stub stack also runs in one Cloudflare Container behind the project site, so the tour can
+be sent through it without Docker:
+
+```bash
+make live-tour       # scripts/smoke_live.sh https://agent-stack.mr-issam-yahiaoui.workers.dev
+```
+
+It sets each `STACK_*_URL` to `/live/<service>` on the site and runs `stack tour --no-traces`.
+The checks are the ones above except Beacon's trace check, since there is no Grafana in the
+container. The site's Worker forwards only each service's `GET /healthz` and Shootout's
+`POST /runs`; everything else under `/live/` answers 404. See
+[ADR 13](adr/0013-live-stack-on-cloudflare-containers.md) for the limits.

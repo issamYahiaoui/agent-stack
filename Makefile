@@ -1,4 +1,4 @@
-.PHONY: dev up up-stubs compare evals logs contract record down smoke tour test lint typecheck format stats stats-check bench bench-compose demo walkthrough site links browser screenshots
+.PHONY: live-tour dev up up-stubs compare evals logs contract record down smoke tour test lint typecheck format stats stats-check bench bench-compose demo walkthrough site links browser screenshots
 
 STUBS := -f docker-compose.yml -f compose.stubs.yml
 
@@ -56,17 +56,22 @@ tour:           ## the tour request against a running stack
 
 test:
 	uv run pytest --cov --cov-report=term --cov-report=xml
+	node --test --test-reporter=dot tests/worker/*.test.ts
 
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
+	pnpm exec eslint worker tests/worker
+	pnpm exec prettier --check worker tests/worker
 
 typecheck:
 	uv run pyright
+	pnpm exec tsc -p .
 
 format:
 	uv run ruff format .
 	uv run ruff check --fix .
+	pnpm exec prettier --write worker tests/worker
 
 bench:          ## performance rows: bench/results/bench.json
 	PYTHONPATH=stubs uv run python scripts/bench.py
@@ -98,6 +103,11 @@ links:          ## fails if a playground link in site/projects.json is dead
 
 browser:        ## the index page in Chromium: filter, map, theme (after `make site`; SITE_URL=... for a live site)
 	node --test tests/browser/*.test.mjs
+
+LIVE_URL ?= https://agent-stack.mr-issam-yahiaoui.workers.dev
+
+live-tour:      ## the tour against the live stack on Cloudflare (LIVE_URL=... for another one)
+	scripts/smoke_live.sh $(LIVE_URL)
 
 site:           ## the static site for Cloudflare in site/dist
 	uv run python scripts/build_site.py

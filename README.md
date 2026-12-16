@@ -15,6 +15,7 @@ The whole agent series running together from one compose file, with one request 
 
 Still image: [`assets/demo.png`](assets/demo.png). Walkthrough video (104 s, captioned): [`docs/walkthrough.mp4`](docs/walkthrough.mp4).
 Try it in your browser: [every project and its playground](https://agent-stack.mr-issam-yahiaoui.workers.dev), and [this stack's page](https://agent-stack.mr-issam-yahiaoui.workers.dev/stack), deployed by CI to Cloudflare Workers after each release.
+Run the tour against the live stack, no Docker needed on your side: `make live-tour` (see [The live stack](#the-live-stack)).
 
 ## Quickstart
 
@@ -137,6 +138,24 @@ checks passed: smoke 5/5, baseline 9/9, pydantic-ai 9/9
 
 Each harness gets its own trace and its own trajectory file, `stack-tour.<harness>.json`, so Trail can score both. A failed check prints its reason under the table. The stub Shootout runs the same scripted plan for every harness name, so with the stubs the columns agree by construction; the comparison means something with the real Shootout image.
 
+### The live stack
+
+The stub stack also runs on Cloudflare Containers, behind the site's Worker, so the tour can be sent through it from any machine with Python:
+
+```bash
+make live-tour       # the tour against https://agent-stack.mr-issam-yahiaoui.workers.dev/live/
+```
+
+```text
+  PASS  ledger       memory recalled over MCP
+  PASS  gatekeeper   retriever used as a tool
+  PASS  countersign  destructive call approved
+  ...
+11/11 checks passed
+```
+
+Every check runs except Beacon's traces, since there is no Grafana in the container. Only the tour's own endpoints are public: each service's `GET /healthz` under `/live/<service>/` and Shootout's `POST /live/shootout/runs`, rate limited per client (10 runs a minute), with a 16 KiB body cap. The stubs replay the cassette, so no request reaches a model provider. The first request after a quiet period waits a few seconds for the container to start. The release job runs the same command after each deploy and fails if a check does.
+
 ## Design decisions and tradeoffs
 
 - **Contract stubs instead of waiting for the siblings** ([ADR 1](docs/adr/0001-contract-stubs.md)). The stack runs in CI today; the price is that the stubs can drift from the real services until a contract test runs against the real images.
@@ -151,6 +170,7 @@ Each harness gets its own trace and its own trajectory file, `stack-tour.<harnes
 - **Recording from a real provider** ([ADR 10](docs/adr/0010-recording-from-a-provider.md)). `make record` re-records the cassette through Tape and installs it only if a strict replay passes every check and Trail. The client keeps asking for `tour-model`, so replays and traces do not change shape; the provider's model name is kept beside the answer.
 - **Metrics from the spans** ([ADR 11](docs/adr/0011-span-metrics.md)). Run latency and tool error rate come from the span metrics Beacon's Tempo derives from the GenAI spans, so no service records metrics of its own. The price: the numbers are counted since Beacon started, not over a sliding window, and time to first token and token counts are not covered.
 - **JSON logs with the trace id** ([ADR 12](docs/adr/0012-json-logs-with-trace-id.md)). Each line carries the id of the trace it was written in, taken from the current span, so the lines of every service for one request are one Loki query away and link to the trace. The CLI keeps its report on stdout and logs to stderr. The price: Shootout has to carry the trace context to Ledger in the MCP `_meta`, and the real images' lines show up only if they send logs over OTLP too.
+- **The stub stack live on Cloudflare Containers** ([ADR 13](docs/adr/0013-live-stack-on-cloudflare-containers.md)). One container runs the four service stubs; the site's Worker forwards only the tour's endpoints to it, rate limited, with a body cap and a time limit. The price: no Beacon live, Countersign stays on `auto`, and a cold start adds a few seconds to the first request.
 - **Ports and adapters.** `domain` (trajectory, tour checks) has no I/O; `application` runs the smoke test and the tour through ports; `adapters` hold HTTP, Tempo, files, OpenTelemetry and the fakes; `cli` is the transport.
 
 ## Comparison
@@ -185,6 +205,7 @@ make logs               # with the stack up: every service's log lines in Loki, 
 make compare            # with the stack up: the tour through two harnesses, side by side
 make contract           # real sibling images (after `docker login ghcr.io`): which PLACEHOLDERs hold
 make site links browser # the Cloudflare site, its playground links, and the index page in Chromium
+make live-tour LIVE_URL=https://...  # the tour against another deployment of the Worker
 make record PROVIDER_BASE_URL=https://api.openai.com/v1 LLM_API_KEY=... PROVIDER_MODEL=gpt-4o-mini
                         # re-record the cassette from a real provider, then replay-check it
 ```

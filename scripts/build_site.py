@@ -75,6 +75,12 @@ and checks what each component did:</p>
 <figure class="block"><figcaption>make tour</figcaption>
 <pre tabindex="0"><code data-lang="text">{html.escape(tour)}</code></pre></figure>
 <img src="/trace.png" alt="The tour request as one trace in Beacon's Tempo">
+<h2>The same tour, live</h2>
+<p>The stub stack also runs in a Cloudflare Container behind this site, under
+<code>/live/</code>. Send the tour through it from a clone, with no Docker on your side. Every
+check runs except Beacon's traces; the stubs replay a recording, so no model is called.</p>
+<figure class="block"><figcaption>shell</figcaption>
+<pre tabindex="0"><code data-lang="bash">make live-tour</code></pre></figure>
 <h2>By the numbers</h2>
 {numbers()}
 </main>{index_page.foot()}"""
