@@ -1,4 +1,4 @@
-"""python -m stack_stubs <role> [--port N] | trail <dir>"""
+"""python -m stack_stubs <role> [--port N] [--host H] | trail <dir> | all"""
 
 import argparse
 import sys
@@ -9,16 +9,21 @@ import uvicorn
 from agent_stack.adapters.logs import configure_logging
 from stack_stubs import telemetry
 
-ROLES = ("tape", "ledger", "gatekeeper", "shootout", "trail")
+ROLES = ("tape", "ledger", "gatekeeper", "shootout", "trail", "all")
 
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="stack_stubs")
-    parser.add_argument("role", choices=ROLES)
+    parser.add_argument("role", choices=ROLES, help="`all`: every service stub in one container")
     parser.add_argument("directory", nargs="?", default="/trajectories")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", default="0.0.0.0")
     args = parser.parse_args(argv)
     configure_logging(args.role)
+    if args.role == "all":
+        from stack_stubs.local import serve_all  # noqa: PLC0415 - role-specific import
+
+        return serve_all()
     if args.role == "trail":
         from stack_stubs.trail import main as trail  # noqa: PLC0415 - role-specific import
 
@@ -26,7 +31,7 @@ def main(argv: list[str]) -> int:
     telemetry.setup(args.role)
     uvicorn.run(
         _app_factory(args.role),
-        host="0.0.0.0",
+        host=args.host,
         port=args.port,
         factory=True,
         log_level="warning",
